@@ -84,3 +84,24 @@ class PublishSetTests(unittest.TestCase):
         entries = dict(self.files)
         self.set_blob(entries, '.nojekyll', b'changed')
         self.assertIn('docs/.nojekyll must be empty', self.audit(entries))
+
+    def test_production_origin_urls_require_published_targets(self):
+        image = 'https://janghunn.github.io/pvhv/assets/img/typo.webp'
+        for tag in [f'<img src="{image}">', f'<meta property="og:image" content="{image}">',
+                    '<link rel="canonical" href="https://janghunn.github.io/pvhv/missing/">']:
+            with self.subTest(tag=tag):
+                entries = dict(self.files)
+                html = self.blobs[entries['index.html'][2]]
+                self.set_blob(entries, 'index.html', html.replace(b'</head>', tag.encode() + b'</head>'))
+                self.assertTrue(any('missing URL target' in problem for problem in self.audit(entries)))
+
+        entries = dict(self.files)
+        html = self.blobs[entries['index.html'][2]]
+        tags = (
+            '<img src="https://janghunn.github.io/pvhv/assets/img/teaser.webp?v=1">'
+            '<link rel="canonical" href="https://janghunn.github.io/pvhv/ko/">'
+            '<img src="https://janghunn.github.io.example.test/pvhv/assets/img/typo.webp">'
+            '<img src="https://janghunn.github.io:444/pvhv/assets/img/typo.webp">'
+        )
+        self.set_blob(entries, 'index.html', html.replace(b'</head>', tags.encode() + b'</head>'))
+        self.assertEqual(self.audit(entries), [])

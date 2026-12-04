@@ -574,17 +574,76 @@ async function loadExpectedSegments(signal) {
   }
 }
 
-// The deferred loader replaces the fallback. Capture it while it is rendered in the document.
-function observeMountFallback() {
+function installRenderedAudit(readText, audit) {
+  let fallbackText = ''
+  window.__pvhvAuditContent = records => audit(records, readText, fallbackText)
+  // The deferred loader replaces the fallback. Capture it while it is rendered in the document.
   document.addEventListener('readystatechange', () => {
     const node = document.querySelector('#demo-root > .slot-box')
     if (!node || document.readyState !== 'interactive') return
-    window.__pvhvSiteFallbackText = node.getClientRects().length && getComputedStyle(node).visibility === 'visible'
-      ? node.innerText : ''
+    fallbackText = readText(node)
   })
 }
 
-export function renderedProblems(records) {
+export function readRenderedText(root, excludeFigures = false) {
+  const range = document.createRange()
+
+  function transparent(color) {
+    const alpha = /\/\s*([^\s)]+)\s*\)$/.exec(color)?.[1] ??
+      /^(?:rgba|hsla)\([^)]*,\s*([^\s,)]+)\s*\)$/.exec(color)?.[1]
+    return color === 'transparent' || parseFloat(alpha) === 0
+  }
+
+  function textIsVisible(text, element, style) {
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) ||
+        transparent(style.color) || transparent(style.webkitTextFillColor)) return false
+
+    let left = -Infinity
+    let top = -Infinity
+    let right = Infinity
+    let bottom = Infinity
+    for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+      const clipping = ancestor === element ? style : getComputedStyle(ancestor)
+      // shortcut: CSS clip shapes on audited text are rejected conservatively, evaluate their geometry if a rendered segment needs partial clipping.
+      if (clipping.clip !== 'auto' || clipping.clipPath !== 'none') return false
+      const clipX = clipping.overflowX === 'hidden' || clipping.overflowX === 'clip'
+      const clipY = clipping.overflowY === 'hidden' || clipping.overflowY === 'clip'
+      if (!clipX && !clipY) continue
+      const box = ancestor.getBoundingClientRect()
+      if (clipX) {
+        left = Math.max(left, box.left)
+        right = Math.min(right, box.right)
+      }
+      if (clipY) {
+        top = Math.max(top, box.top)
+        bottom = Math.min(bottom, box.bottom)
+      }
+    }
+    range.selectNodeContents(text)
+    return [...range.getClientRects()].some(rect =>
+      Math.max(left, rect.left) < Math.min(right, rect.right) &&
+      Math.max(top, rect.top) < Math.min(bottom, rect.bottom))
+  }
+
+  function read(element) {
+    if (element.matches('script, style, template, noscript') ||
+        (excludeFigures && element.tagName === 'FIGURE')) return '\n'
+    const style = getComputedStyle(element)
+    let text = ''
+    for (const child of element.childNodes) {
+      if (child.nodeType === 1) text += read(child)
+      if (child.nodeType === 3) {
+        // Keep hidden text from joining the visible fragments on either side.
+        text += !child.data.trim() || textIsVisible(child, element, style) ? child.data : '\0'
+      }
+    }
+    return /^inline(?:$|[- ])/.test(style.display) ? text : '\n' + text + '\n'
+  }
+
+  return read(root)
+}
+
+export function renderedProblems(records, readText, fallbackText = '') {
   const normalize = text => text.replace(/\s+/g, ' ').trim()
   const problems = []
   for (const { selector, figure, excludeFigures, segments } of records) {
@@ -594,11 +653,8 @@ export function renderedProblems(records) {
       problems.push('Missing rendered record: ' + selector)
       continue
     }
-    let text = node.innerText
-    if (excludeFigures) {
-      for (const child of node.querySelectorAll('figure')) text = text.replace(child.innerText, '')
-    }
-    if (selector === '#demo') text += ' ' + (window.__pvhvSiteFallbackText || '')
+    let text = readText(node, excludeFigures)
+    if (selector === '#demo') text += ' ' + fallbackText
     let remaining = [normalize(text)]
     for (const segment of [...segments].sort((a, b) => b.length - a.length)) {
       const index = remaining.findIndex(candidate => candidate.includes(segment))
@@ -696,7 +752,9 @@ async function zoomCheck(page, width) {
 }
 
 async function matrixPage(page, url, lang, theme, width, file, records, blocks) {
-  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${observeMountFallback.toString()})()` })
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(${installRenderedAudit})(${readRenderedText}, ${renderedProblems})`,
+  })
   await page.navigate(url)
   await demoCheck(page, lang, false, false)
   const state = await page.evaluate(async () => {
@@ -716,11 +774,12 @@ async function matrixPage(page, url, lang, theme, width, file, records, blocks) 
   requireState(fonts.pass, 'Rendered font glyphs', fonts)
   const height = file ? await capture(page, width, file) : undefined
 
+  // The closed abstract details and the sr-only skip link are intentionally hidden.
+  // Open the abstract and focus the skip link so both pass the same visibility check.
   await page.evaluate(() => { document.querySelector('#abstract details').open = true })
   await contrastCheck(page)
-  // The skip link deliberately renders only when focused.
   await page.evaluate(() => document.querySelector('a[href="#main"]').focus())
-  const problems = await page.evaluate(renderedProblems, records)
+  const problems = await page.evaluate(expected => window.__pvhvAuditContent(expected), records)
   requireState(!problems.length, 'Rendered content', problems)
   await zoomCheck(page, width)
   if (blocks) await demoCheck(page, lang, false, true)

@@ -88,6 +88,13 @@
   color: var(--color-text-muted);
 }
 
+#overview figcaption > p ~ p,
+#results figcaption > p ~ p {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  margin-block-start: var(--spacing-1);
+}
+
 @media (width < 64rem) {
   #method .pk-figure-frame {
     row-gap: 1.5rem;

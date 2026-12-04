@@ -1,13 +1,18 @@
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 
 CHECKS = Path(__file__).resolve().parents[1] / 'checks'
 sys.path.insert(0, str(CHECKS))
 
-from content_diff import ROOT, Page, compare
+from content_diff import ROOT, Page, compare, export_segments
 
 
 class ContentDiffTests(unittest.TestCase):
@@ -79,3 +84,70 @@ class ContentDiffTests(unittest.TestCase):
         problems, _, _ = self.audit(expected=self.expected + [stale])
         self.assertEqual(len(problems), 1)
         self.assertIn('Stale expected difference', problems[0])
+
+
+class ContentExportTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for relative in [
+            'README.md', 'docs/index.html', 'docs/ko/index.html', 'kit/site/checks/content_diff.py',
+            'kit/site/checks/published-b740fe4.html.fixture', 'kit/site/checks/facts.json',
+            'kit/site/checks/content-diff-expected.json',
+        ]:
+            target = self.root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, target)
+
+    def export(self, destination):
+        return subprocess.run(
+            [sys.executable, '-B', 'kit/site/checks/content_diff.py', '--export', str(destination)],
+            cwd=self.root, capture_output=True, text=True,
+        )
+
+    def test_existing_destination_is_never_replaced(self):
+        destination = self.root / 'existing.json'
+        destination.write_bytes(b'keep first')
+        result = self.export(destination)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('File exists', result.stderr)
+        self.assertEqual(destination.read_bytes(), b'keep first')
+
+    def test_docs_and_kit_reject_even_unused_destinations_and_aliases(self):
+        for name in ['docs', 'kit']:
+            folder = self.root / name
+            alias = self.root / (name + '-alias')
+            alias.symlink_to(folder, target_is_directory=True)
+            for parent in [folder, alias]:
+                with self.subTest(parent=parent):
+                    destination = parent / 'new.json'
+                    result = self.export(destination)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn('protected path', result.stderr)
+                    self.assertFalse(destination.exists())
+
+    def test_concurrent_exports_publish_only_one_complete_result(self):
+        destination = self.root / '동시 export.json'
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(self.export, [destination, destination]))
+        self.assertCountEqual([result.returncode for result in results], [0, 1])
+        self.assertEqual(set(json.loads(destination.read_text())), {'en', 'ko'})
+        self.assertEqual(set(self.root.iterdir()), {self.root / name for name in
+                         ['README.md', 'docs', 'kit', destination.name]})
+
+    def test_serialization_failure_leaves_no_partial_file_and_can_retry(self):
+        directory = self.root / 'evidence'
+        directory.mkdir()
+        destination = directory / 'segments.json'
+
+        def fail(value, file, **kwargs):
+            file.write('partial')
+            raise OSError('simulated write failure')
+
+        with patch('content_diff.json.dump', side_effect=fail):
+            with self.assertRaisesRegex(OSError, 'simulated write failure'):
+                export_segments(destination, {'en': [], 'ko': []})
+        self.assertEqual(list(directory.iterdir()), [])
+        self.assertEqual(self.export(destination).returncode, 0)
+        self.assertEqual(set(json.loads(destination.read_text())), {'en', 'ko'})

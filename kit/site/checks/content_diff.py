@@ -334,6 +334,23 @@ def check(root=ROOT):
     )
 
 
+def export_segments(path, exported):
+    destination = path.parent.resolve() / path.name
+    for candidate in (Path(os.path.abspath(path)), destination, destination.resolve()):
+        if any(candidate.is_relative_to(ROOT / name) for name in ('docs', 'kit')):
+            raise ValueError(f'Refusing --export in a protected path: {path}')
+
+    with NamedTemporaryFile(mode='w', dir=destination.parent, encoding='utf-8', delete=False) as temp:
+        try:
+            json.dump(exported, temp, ensure_ascii=False, indent=2)
+            temp.write('\n')
+            temp.close()
+            # Publish the completed file atomically, with an exclusive destination.
+            os.link(temp.name, destination)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--export', type=Path)
@@ -345,14 +362,7 @@ def main():
             print('CONTENT-DIFF: FAIL', file=sys.stderr)
             return 1
         if args.export:
-            with NamedTemporaryFile(mode='w', dir=args.export.parent, encoding='utf-8', delete=False) as temp:
-                try:
-                    json.dump(exported, temp, ensure_ascii=False, indent=2)
-                    temp.write('\n')
-                    temp.close()
-                    os.replace(temp.name, args.export)
-                finally:
-                    Path(temp.name).unlink(missing_ok=True)
+            export_segments(args.export, exported)
         for entry in explained:
             print(json.dumps(entry, ensure_ascii=False))
         print(f'CONTENT-DIFF: PASS ({len(explained)} explained)')

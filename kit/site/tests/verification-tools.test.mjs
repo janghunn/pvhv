@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
 import {
-  capture, loopback, outputArgument, renderedProblems, reserveOutputDirectory, temporaryDirectory,
+  capture, loopback, outputArgument, readRenderedText, renderedProblems, reserveOutputDirectory, temporaryDirectory,
   withChrome, withEvidenceDirectory, withPages,
 } from '../tools/browser_check.mjs'
 import { compare, readRun } from '../tools/lighthouse.mjs'
@@ -46,6 +46,45 @@ test('browser auditing rejects external network locations and malformed URLs', (
   }
 })
 
+const nonzeroTextRect = { left: 0, top: 0, right: 20, bottom: 10, width: 20, height: 10 }
+
+function textElement(tagName, ...children) {
+  const element = {
+    tagName,
+    nodeType: 1,
+    childNodes: children.map(child => typeof child === 'string' ? { nodeType: 3, data: child } : child),
+    style: { display: tagName === 'SPAN' ? 'inline' : 'block', color: 'rgb(1, 2, 3)', clip: 'auto',
+      clipPath: 'none', overflowX: 'visible', overflowY: 'visible' },
+    matches(selector) { return selector.split(', ').includes(this.tagName.toLowerCase()) },
+    getClientRects() { return [nonzeroTextRect] },
+    getBoundingClientRect() { return this.box ?? nonzeroTextRect },
+    checkVisibility(options) {
+      assert.equal(options.opacityProperty, true)
+      assert.equal(options.visibilityProperty, true)
+      assert.equal(options.contentVisibilityAuto, true)
+      return !this.hiddenText
+    },
+  }
+  for (const child of element.childNodes) child.parentElement = element
+  return element
+}
+
+function auditRendered(records, selectors, fallbackText = '') {
+  const document = {
+    querySelectorAll: selector => selectors[selector],
+    createRange() {
+      let node
+      return {
+        selectNodeContents(text) { node = text },
+        getClientRects() { return node.rects ?? [nonzeroTextRect] },
+      }
+    },
+  }
+  return Array.from(vm.runInNewContext(`(${renderedProblems})(records, ${readRenderedText}, fallbackText)`, {
+    document, records, fallbackText, getComputedStyle: node => node.style,
+  }))
+}
+
 test('rendered audit checks each figure in place and preserves the pre-mount notice', () => {
   const records = [
     { selector: '#results', figure: null, excludeFigures: true, segments: ['Results', 'Intro'] },
@@ -53,26 +92,47 @@ test('rendered audit checks each figure in place and preserves the pre-mount not
     { selector: '#results figure', figure: 1, segments: ['Bistro credit'] },
     { selector: '#demo', figure: null, segments: ['Needs WebGL2', 'Demo note'] },
   ]
-  const first = { innerText: 'Bistro credit', getClientRects: () => [{}] }
-  const second = { ...first }
-  const result = {
-    innerText: 'Results\nIntro\nBistro credit\nBistro credit',
-    getClientRects: () => [{}],
-    querySelectorAll: () => [first, second],
-  }
-  const demo = { innerText: 'Demo note', getClientRects: () => [{}] }
-  const selectors = { '#results': [result], '#results figure': [first, second], '#demo': [demo] }
-  const document = { querySelectorAll: selector => selectors[selector] }
-  const window = { __pvhvSiteFallbackText: 'Needs WebGL2' }
-  const audit = () => Array.from(vm.runInNewContext(`(${renderedProblems.toString()})(records)`,
-    { document, window, records }))
-  assert.deepEqual(audit(), [])
-  first.innerText = 'Caption only'
-  window.__pvhvSiteFallbackText = ''
-  assert.deepEqual(audit(), [
+  const first = textElement('FIGURE', 'Bistro credit')
+  const second = textElement('FIGURE', 'Bistro credit')
+  const results = textElement('SECTION', textElement('H2', 'Results'), textElement('P', 'Intro'), first, second)
+  const demo = textElement('SECTION', 'Demo note')
+  const selectors = { '#results': [results], '#results figure': [first, second], '#demo': [demo] }
+  assert.deepEqual(auditRendered(records, selectors, 'Needs WebGL2'), [])
+  first.childNodes[0].data = 'Caption only'
+  assert.deepEqual(auditRendered(records, selectors), [
     '#results figure: missing rendered segment "Bistro credit"',
     '#demo: missing rendered segment "Needs WebGL2"',
   ])
+})
+
+test('rendered audit rejects transparent and zero-area text in inline descendants', () => {
+  const link = textElement('SPAN', 'use')
+  link.style.color = 'rgb(1, 2, 0)'
+  const paragraph = textElement('P', 'PVHVs ', link, ' peeling.')
+  const records = [{ selector: '#paper', segments: ['PVHVs use peeling.'] }]
+  const audit = () => auditRendered(records, { '#paper': [paragraph] })
+  assert.deepEqual(audit(), [])
+  const cases = [
+    ['zero opacity / hidden visibility / skipped content', () => { link.hiddenText = true }],
+    ['transparent RGB', () => { link.style.color = 'rgba(1, 2, 3, 0)' }],
+    ['transparent modern color', () => { link.style.color = 'oklch(0.5 0.1 200 / 0%)' }],
+    ['transparent text fill', () => { link.style.webkitTextFillColor = 'rgba(0, 0, 0, 0)' }],
+    ['zero-size text range', () => { link.childNodes[0].rects = [{ ...nonzeroTextRect, right: 0, width: 0 }] }],
+    ['zero-area clip path', () => { link.style.clipPath = 'inset(50%)' }],
+    ['zero-area ancestor clip', () => { paragraph.style.clip = 'rect(0px, 0px, 0px, 0px)' }],
+    ['zero-width overflow clipping', () => {
+      link.style.overflowX = 'hidden'
+      link.box = { ...nonzeroTextRect, right: 0, width: 0 }
+    }],
+  ]
+  const visible = { ...link.style }
+  for (const [label, hide] of cases) {
+    hide()
+    assert.deepEqual(audit(), ['#paper: missing rendered segment "PVHVs use peeling."'], label)
+    Object.assign(link, { style: { ...visible }, hiddenText: false, box: undefined })
+    paragraph.style.clip = 'auto'
+    delete link.childNodes[0].rects
+  }
 })
 
 test('evidence outputs refuse protected descendants in this and another checkout, including symlink aliases', async t => {

@@ -9,6 +9,7 @@ from content_diff import Element, Parser, ROOT
 
 BASELINE = 'b740fe4'
 BASE = '/pvhv/'
+PRODUCTION_HOST = 'janghunn.github.io'
 FONTS = {
     'Geist-Variable.woff2', 'GeistMono-Variable.woff2', 'SCDream4.otf', 'SCDream6.otf',
     'LICENSE-S-Core-Dream.txt', 'LICENSE-S-Core-Dream.png', 'OFL-Geist.txt', 'SHA256SUMS',
@@ -51,6 +52,11 @@ def html_urls(source):
         for attr in ['src', 'href', 'poster', 'data-src']:
             if value := element.attrs.get(attr):
                 yield value
+        if element.tag == 'meta' and element.attrs.get('property') in (
+            'og:url', 'og:image', 'og:image:url', 'og:image:secure_url',
+        ):
+            if value := element.attrs.get('content'):
+                yield value
         if value := element.attrs.get('srcset'):
             for candidate in value.split(','):
                 if tokens := candidate.split():
@@ -67,11 +73,11 @@ def html_urls(source):
 
 
 def local_target(url, source):
-    parsed = urlsplit(url)
-    if parsed.scheme or parsed.netloc:
-        return None
     page = BASE + (source.removesuffix('index.html') if source in HTML else source)
-    path = unquote(urlsplit(urljoin(page, url)).path, errors='strict')
+    parsed = urlsplit(urljoin(f'https://{PRODUCTION_HOST}{page}', url))
+    if parsed.scheme != 'https' or parsed.hostname != PRODUCTION_HOST or parsed.port not in (None, 443):
+        return None
+    path = unquote(parsed.path, errors='strict')
     if (not path.startswith(BASE) or '//' in path or '\\' in path or '\0' in path
             or any(part in {'.', '..', '.git', '_dev'} for part in path.split('/'))):
         raise ValueError('Local URL outside the published tree: ' + url)

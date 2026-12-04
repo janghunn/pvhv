@@ -115,3 +115,15 @@ test('the method figures have a larger row gap below the desktop breakpoint', ()
     assert.equal(value(frame, 'row-gap'), '1.5rem')
   }
 })
+
+test('only overview and results caption credits have smaller type and spacing', () => {
+  for (const { css } of pages) {
+    for (const section of ['overview', 'results']) {
+      const rule = ruleFor(css, `#${section} figcaption > p ~ p`)
+      assert.equal(value(rule, 'font-size'), '0.75rem')
+      assert.equal(value(rule, 'line-height'), '1.45')
+      assert.equal(value(rule, 'margin-block-start'), 'var(--spacing-1)')
+      assert.equal(value(rule, 'color'), undefined)
+    }
+  }
+})
