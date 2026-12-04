@@ -59,6 +59,10 @@ function textElement(tagName, ...children) {
     matches(selector) { return selector.split(', ').includes(this.tagName.toLowerCase()) },
     getClientRects() { return [nonzeroTextRect] },
     getBoundingClientRect() { return this.box ?? nonzeroTextRect },
+    clientLeft: 0,
+    clientTop: 0,
+    get clientWidth() { return this.getBoundingClientRect().width },
+    get clientHeight() { return this.getBoundingClientRect().height },
     checkVisibility(options) {
       assert.equal(options.opacityProperty, true)
       assert.equal(options.visibilityProperty, true)
@@ -215,6 +219,62 @@ test('rendered audit rejects transparent and zero-area text in inline descendant
     paragraph.style.clip = 'auto'
     delete link.childNodes[0].rects
   }
+})
+
+test('rendered audit rejects a three-line paragraph with only the first line visible', () => {
+  const segment = 'A sentence that occupies three lines.'
+  const paragraph = textElement('P', segment)
+  paragraph.style.overflowY = 'hidden'
+  paragraph.childNodes[0].rects = [0, 10, 20].map(top => ({ ...nonzeroTextRect, top, bottom: top + 10 }))
+  const records = [{ selector: '#paper', segments: [segment] }]
+  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }),
+    [`#paper: missing rendered segment ${JSON.stringify(segment)}`])
+})
+
+test('rendered audit accepts a fully visible paragraph, rounding and empty line boxes', () => {
+  const segment = 'A sentence that occupies three lines.'
+  const paragraph = textElement('P', segment)
+  paragraph.style.overflowY = 'hidden'
+  paragraph.box = { ...nonzeroTextRect, top: 0.25, bottom: 29.25, height: 29 }
+  paragraph.childNodes[0].rects = [
+    ...[0, 10, 20].map(top => ({ ...nonzeroTextRect, top, bottom: top + 10 })),
+    { ...nonzeroTextRect, top: 40, bottom: 50, right: 0, width: 0 },
+  ]
+  const records = [{ selector: '#paper', segments: [segment] }]
+  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }), [])
+  paragraph.box = { ...paragraph.box, bottom: 28.25, height: 28 }
+  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }),
+    [`#paper: missing rendered segment ${JSON.stringify(segment)}`])
+})
+
+test('rendered audit clips text within a horizontal scroller and leaves its caption outside', () => {
+  const scrolled = textElement('P', 'Inside the scroller')
+  const frame = textElement('DIV', scrolled)
+  frame.style.overflowX = 'auto'
+  const caption = textElement('FIGCAPTION', 'Outside the scroller')
+  caption.childNodes[0].rects = [{ ...nonzeroTextRect, left: 40, right: 60 }]
+  const figure = textElement('FIGURE', frame, caption)
+  const records = [{ selector: '#figure', segments: ['Inside the scroller', 'Outside the scroller'] }]
+  assert.deepEqual(auditRendered(records, { '#figure': [figure] }), [])
+  scrolled.childNodes[0].rects = [{ ...nonzeroTextRect, left: -4, right: 16 }]
+  assert.deepEqual(auditRendered(records, { '#figure': [figure] }),
+    ['#figure: missing rendered segment "Inside the scroller"'])
+})
+
+test('rendered audit checks expected BibTeX lines against their pre scrollport', () => {
+  const citation = textElement('CODE', 'First line', textElement('SPAN', 'Second line'))
+  citation.childNodes[1].childNodes[0].rects = [{ ...nonzeroTextRect, top: 10, bottom: 20 }]
+  const pre = textElement('PRE', citation)
+  pre.style.overflowY = 'auto'
+  pre.box = { ...nonzeroTextRect, bottom: 20, height: 20 }
+  const section = textElement('SECTION', textElement('H2', 'BibTeX'), pre)
+  const records = [{ selector: '#bibtex', segments: ['BibTeX', 'Second line'] }]
+  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }), [])
+  pre.box = { ...nonzeroTextRect }
+  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }),
+    ['#bibtex: missing rendered segment "Second line"'])
+  records[0].segments = ['BibTeX']
+  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }), [])
 })
 
 test('evidence outputs refuse protected descendants in this and another checkout, including symlink aliases', async t => {

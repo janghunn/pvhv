@@ -587,6 +587,7 @@ export function installRenderedAudit(readText, audit) {
 
 export function readRenderedText(root, excludeFigures = false) {
   const range = document.createRange()
+  const clippingOverflow = new Set(['hidden', 'clip', 'auto', 'scroll'])
 
   function transparent(color) {
     const alpha = /\/\s*([^\s)]+)\s*\)$/.exec(color)?.[1] ??
@@ -606,23 +607,29 @@ export function readRenderedText(root, excludeFigures = false) {
       const clipping = ancestor === element ? style : getComputedStyle(ancestor)
       // shortcut: CSS clip shapes on audited text are rejected conservatively, evaluate their geometry if a rendered segment needs partial clipping.
       if (clipping.clip !== 'auto' || clipping.clipPath !== 'none') return false
-      const clipX = clipping.overflowX === 'hidden' || clipping.overflowX === 'clip'
-      const clipY = clipping.overflowY === 'hidden' || clipping.overflowY === 'clip'
+      // Only ancestors contribute clips. A BibTeX scrollport can clip its own
+      // lines, while a figure's zoom frame leaves its sibling caption alone.
+      const clipX = clippingOverflow.has(clipping.overflowX)
+      const clipY = clippingOverflow.has(clipping.overflowY)
       if (!clipX && !clipY) continue
       const box = ancestor.getBoundingClientRect()
       if (clipX) {
-        left = Math.max(left, box.left)
-        right = Math.min(right, box.right)
+        const edge = box.left + ancestor.clientLeft
+        left = Math.max(left, edge)
+        right = Math.min(right, edge + ancestor.clientWidth)
       }
       if (clipY) {
-        top = Math.max(top, box.top)
-        bottom = Math.min(bottom, box.bottom)
+        const edge = box.top + ancestor.clientTop
+        top = Math.max(top, edge)
+        bottom = Math.min(bottom, edge + ancestor.clientHeight)
       }
     }
     range.selectNodeContents(text)
-    return [...range.getClientRects()].some(rect =>
-      Math.max(left, rect.left) < Math.min(right, rect.right) &&
-      Math.max(top, rect.top) < Math.min(bottom, rect.bottom))
+    const lines = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0)
+    const tolerance = 1
+    return lines.length > 0 && left < right && top < bottom && lines.every(rect =>
+      rect.left >= left - tolerance && rect.right <= right + tolerance &&
+      rect.top >= top - tolerance && rect.bottom <= bottom + tolerance)
   }
 
   function read(element) {
