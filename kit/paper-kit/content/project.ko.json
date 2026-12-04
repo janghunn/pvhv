@@ -1,5 +1,6 @@
 {
   "brand": "PVHV",
+  "heroLabel": "제목, 저자, 자료",
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",
   "venue": "ACM Transactions on Graphics 42(4), Article 86, 2023년 8월 (SIGGRAPH 2023)",
@@ -134,6 +135,8 @@
         {
           "type": "mount",
           "id": "demo-root",
+          "load": "visible",
+          "pending": "이 위치까지 스크롤하면 인터랙티브 데모를 불러옵니다.",
           "fallback": "인터랙티브 데모를 보려면 JavaScript와 부동소수점 렌더 타깃을 지원하는 WebGL2가 필요합니다.",
           "note": "CC0 체스 세트와 절차적으로 생성한 블록 장면에서 2026년 재구현(WebGL2)을 브라우저로 실행합니다. WebGL2를 사용할 수 없으면 안내문을 표시합니다.",
           "script": "/assets/js/demo.js"

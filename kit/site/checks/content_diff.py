@@ -68,6 +68,7 @@ class Record:
     text: list
     links: list
     media: list
+    labels: list
 
 
 class Page:
@@ -147,7 +148,9 @@ class Page:
                       [(urljoin(self.url, element.attrs['href']), normalize(self.plain(element)))
                        for element in descendants if element.tag == 'a' and 'href' in element.attrs],
                       [(urljoin(self.url, element.attrs['src']), element.attrs.get('alt'))
-                       for element in descendants if element.tag == 'img' and 'src' in element.attrs])
+                       for element in descendants if element.tag == 'img' and 'src' in element.attrs],
+                      [(element.tag, normalize(element.attrs['aria-label'] or ''))
+                       for element in descendants if 'aria-label' in element.attrs])
 
     def records(self):
         all_elements = list(self.walk(self.document, visible_only=False))
@@ -244,7 +247,7 @@ def korean_comma_changes(old, new, entries):
     text = [corrected(segment, new.text) for segment in old.text]
     media = [(src, corrected(alt, [candidate for address, candidate in new.media if address == src])
               if alt is not None else None) for src, alt in old.media]
-    return Record(old.selector, text, old.links, media), changes
+    return Record(old.selector, text, old.links, media, old.labels), changes
 
 
 def changes(old, new, entries):
@@ -253,6 +256,7 @@ def changes(old, new, entries):
     yield from text_changes(old.text, new.text)
     yield from ordered_changes(old.links, new.links, 'link', 'href', 'label')
     yield from ordered_changes(old.media, new.media, 'media', 'src', 'alt')
+    yield from ordered_changes(old.labels, new.labels, 'aria-label', 'tag', 'label')
 
 
 def compare(published, pages, facts, readme, expected):
@@ -351,6 +355,21 @@ def export_segments(path, exported):
             Path(temp.name).unlink(missing_ok=True)
 
 
+def add_mount_notices(exported):
+    for lang, records in exported.items():
+        project = json.loads((ROOT / f'kit/paper-kit/content/project.{lang}.json').read_text(encoding='utf-8'))
+        mount = next((item for block in project['sections'] if block['id'] == 'demo'
+                      for item in block['items'] if item['type'] == 'mount' and item['id'] == 'demo-root'), None)
+        if mount is None:
+            raise ValueError(f'{lang}: missing demo-root mount in project content')
+        record = next(record for record in records if record['selector'] == '#demo')
+        fallback = normalize(mount['fallback'])
+        record['segments'].remove(fallback)
+        record['mountNotice'] = {'fallback': fallback}
+        if mount.get('load') == 'visible' and 'pending' in mount:
+            record['mountNotice']['pending'] = normalize(mount['pending'])
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--export', type=Path)
@@ -362,6 +381,7 @@ def main():
             print('CONTENT-DIFF: FAIL', file=sys.stderr)
             return 1
         if args.export:
+            add_mount_notices(exported)
             export_segments(args.export, exported)
         for entry in explained:
             print(json.dumps(entry, ensure_ascii=False))

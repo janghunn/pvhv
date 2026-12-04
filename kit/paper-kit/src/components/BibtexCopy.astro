@@ -9,7 +9,7 @@ const json = JSON.stringify(bibtex).replaceAll('<', '\\u003c')
 <pk-bibtex data-pk="bibtex" data-copied={ui.copied} data-failed={ui.failed}
   class="block space-y-3 rounded-card border border-border-strong bg-surface p-4 sm:p-5">
   <pre class="bibtex-text rounded-card bg-surface-sunken p-4 text-sm" tabindex="0"
-    aria-label="BibTeX"><code class="font-mono" data-pk="bibtex-code">{lines.map((line, index) => (
+    aria-label={ui.region ?? 'BibTeX'}><code class="font-mono" data-pk="bibtex-code">{lines.map((line, index) => (
       <><span>{line}</span>{index < lines.length - 1 ? '\n' : ''}</>
     ))}</code></pre>
   <button type="button" class="pk-pill" data-pk="bibtex-copy">{ui.label}</button>

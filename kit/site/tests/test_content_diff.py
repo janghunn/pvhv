@@ -85,6 +85,26 @@ class ContentDiffTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn('Stale expected difference', problems[0])
 
+    def test_both_routes_keep_the_original_masthead_and_bibtex_names(self):
+        for lang, page in self.pages.items():
+            old = Page(self.old, lang, published=True)
+            for selector in [
+                lambda node: node.attrs.get('id') == 'top',
+                lambda node: node.tag == 'pre',
+            ]:
+                with self.subTest(lang=lang):
+                    original, = [node.attrs.get('aria-label') for node in old.walk(old.document) if selector(node)]
+                    generated = Page(page, lang)
+                    current, = [node.attrs.get('aria-label') for node in generated.walk(generated.document)
+                                if selector(node)]
+                    self.assertEqual(current, original)
+
+    def test_changed_and_removed_aria_labels_fail_without_text_changes(self):
+        self.changed('en', self.pages['en'].replace('aria-label="PVHV home"', 'aria-label="Changed home"', 1),
+                     'aria-label-missing')
+        self.changed('ko', self.pages['ko'].replace(' aria-label="섹션"', '', 1),
+                     'aria-label-missing')
+
 
 class ContentExportTests(unittest.TestCase):
     def setUp(self):
@@ -95,6 +115,7 @@ class ContentExportTests(unittest.TestCase):
             'README.md', 'docs/index.html', 'docs/ko/index.html', 'kit/site/checks/content_diff.py',
             'kit/site/checks/published-b740fe4.html.fixture', 'kit/site/checks/facts.json',
             'kit/site/checks/content-diff-expected.json',
+            'kit/paper-kit/content/project.en.json', 'kit/paper-kit/content/project.ko.json',
         ]:
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -135,6 +156,21 @@ class ContentExportTests(unittest.TestCase):
         self.assertEqual(set(json.loads(destination.read_text())), {'en', 'ko'})
         self.assertEqual(set(self.root.iterdir()), {self.root / name for name in
                          ['README.md', 'docs', 'kit', destination.name]})
+
+    def test_export_separates_authored_mount_notice_from_persistent_demo_text(self):
+        destination = self.root / 'segments.json'
+        result = self.export(destination)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for lang, records in json.loads(destination.read_text()).items():
+            project = json.loads((self.root / f'kit/paper-kit/content/project.{lang}.json').read_text())
+            section = next(block for block in project['sections'] if block['id'] == 'demo')
+            mount = next(item for item in section['items'] if item['id'] == 'demo-root')
+            demo = next(record for record in records if record['selector'] == '#demo')
+            self.assertEqual(demo['mountNotice'], {
+                'fallback': mount['fallback'], 'pending': mount['pending'],
+            })
+            self.assertNotIn(mount['fallback'], demo['segments'])
+            self.assertIn(mount['note'], demo['segments'])
 
     def test_serialization_failure_leaves_no_partial_file_and_can_retry(self):
         directory = self.root / 'evidence'

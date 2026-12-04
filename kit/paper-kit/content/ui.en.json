@@ -46,6 +46,7 @@
   },
   "copy": {
     "label": "Copy BibTeX",
+    "region": "BibTeX entry",
     "copied": "Copied to clipboard",
     "failed": "Copy failed. Select and copy the entry."
   },

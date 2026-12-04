@@ -1,5 +1,6 @@
 {
   "brand": "PVHV",
+  "heroLabel": "Title, authors and resources",
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",
   "venue": "ACM Transactions on Graphics 42(4), Article 86, August 2023 (SIGGRAPH 2023)",
@@ -129,6 +130,8 @@
         {
           "type": "mount",
           "id": "demo-root",
+          "load": "visible",
+          "pending": "The interactive demo loads when you scroll here.",
           "fallback": "The interactive demo needs JavaScript and WebGL2 with float render targets.",
           "note": "Runs the 2026 re-implementation (WebGL2) in your browser on a CC0 chess set and a procedural blocks scene; without WebGL2 a notice is shown instead.",
           "script": "/assets/js/demo.js"

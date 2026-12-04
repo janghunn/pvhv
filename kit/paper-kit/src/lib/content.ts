@@ -75,7 +75,7 @@ const ui = z.strictObject({
   compare: z.strictObject({ label: text, ours: text, baseline: text }),
   video: z.strictObject({ play: text, pause: text, scrub: text, failed: text, reduced: text }),
   chart: z.strictObject({ metrics: text, methods: text, method: text, higher: text, lower: text, table: text, showTable: text }),
-  copy: z.strictObject({ label: text, copied: text, failed: text }),
+  copy: z.strictObject({ label: text, copied: text, failed: text, region: text.optional() }),
   zoom: z.strictObject({ zoom: text, fit: text, region: text }).optional(),
   viewer: z.strictObject({
     label: text, description: text.refine(value => value.split('{size}').length === 2, 'Include one {size} placeholder'),
@@ -210,20 +210,66 @@ const paperBlock = z.discriminatedUnion('kind', [
       z.strictObject({
         type: z.literal('mount'), id: z.string().regex(/^[^\t\n\f\r \u0000]+$/),
         fallback: text, note: text.optional(), script: asset('js'),
-      }),
+        load: z.enum(['defer', 'visible']).optional(), pending: text.optional(),
+      }).refine(item => item.pending === undefined || item.load === 'visible',
+        { path: ['pending'], message: 'Pending text requires load "visible"' }),
     ])).min(1),
   }),
   z.strictObject({ kind: z.literal('bibtex'), ...blockFields, title: text }),
 ])
 
+export function paperIdConflict(sections: PaperBlock[], mainId?: string) {
+  const generated = new Map([
+    ['top', 'generated masthead ID'],
+    ['main', 'generated main ID'],
+    ['content', 'generated default main ID'],
+  ])
+  if (sections.some(block => block.nav !== undefined)) {
+    generated.set('section-nav', 'generated header navigation ID')
+  }
+  for (const block of sections) {
+    if (block.kind === 'abstract' || block.kind === 'section' || block.kind === 'bibtex') {
+      generated.set(block.id + '-heading', `generated heading ID for ${block.kind} "${block.id}"`)
+    }
+  }
+  if (mainId !== undefined && mainId !== 'main' && mainId !== 'content') {
+    const owner = generated.get(mainId)
+    if (owner) return `mainId "${mainId}" conflicts with the ${owner}`
+    generated.set(mainId, 'generated main ID from mainId')
+  }
+
+  const authored = sections.flatMap((block, blockIndex) => {
+    const path = `sections.${blockIndex}`
+    const ids = [{ id: block.id, path: path + '.id' }]
+    if (block.kind === 'section') {
+      block.items.forEach((item, index) => {
+        if (item.type === 'mount') ids.push({ id: item.id, path: `${path}.items.${index}.id` })
+      })
+    }
+    return ids
+  })
+  const seen = new Map<string, string>()
+  for (const { id, path } of authored) {
+    const owner = generated.get(id)
+    if (owner) {
+      const reason = id === 'top' ? 'The top ID is reserved for the masthead. ' : ''
+      return `${reason}ID "${id}" at ${path} conflicts with the ${owner}`
+    }
+    const previous = seen.get(id)
+    if (previous) return `Block IDs must be unique across blocks and mounts. ID "${id}" at ${previous} also occurs at ${path}`
+    seen.set(id, path)
+  }
+}
+
 const paper = z.strictObject({
-  title: text, brand: text.optional(), description: text, venue: text, venueHref: href.optional(),
+  title: text, brand: text.optional(), heroLabel: text.optional(), description: text, venue: text, venueHref: href.optional(),
   authors: z.array(person.extend({ mark: affiliationMark.optional() })).min(1),
   affiliation: z.strictObject({ name: text, mark: affiliationMark.optional() }),
   links: z.array(link).min(1), notice: rich.optional(), footer: z.array(rich).min(1).max(6).optional(), bibtex,
-  sections: z.array(paperBlock).min(1).refine(unique, 'Block IDs must be unique')
-    .refine(blocks => blocks.every(block => block.id !== 'top'), 'The top ID is reserved for the masthead'),
-}).superRefine(({ affiliation, authors }, context) => {
+  sections: z.array(paperBlock).min(1),
+}).superRefine(({ affiliation, authors, sections }, context) => {
+  const conflict = paperIdConflict(sections)
+  if (conflict) context.addIssue({ code: 'custom', path: ['sections'], message: conflict })
   for (const [index, author] of authors.entries()) {
     if (author.mark !== affiliation.mark) {
       context.addIssue({ code: 'custom', path: ['authors', index, 'mark'], message: 'Expected the affiliation mark' })
@@ -243,7 +289,8 @@ const localized = new Set([
 ])
 
 const paperLocalized = new Set([
-  'title', 'brand', 'description', 'venue', 'label', 'nav', 'text', 'note', 'fallback', 'caption', 'alt', 'notice', 'name',
+  'title', 'brand', 'heroLabel', 'description', 'venue', 'label', 'nav', 'text', 'note', 'fallback', 'caption', 'alt', 'notice', 'name',
+  'pending',
 ])
 
 function checkParity(en: unknown, ko: unknown, path: (string | number)[] = [], isPaper = false, richText = false) {

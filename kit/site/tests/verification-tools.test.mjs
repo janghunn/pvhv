@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
+import * as browser from '../tools/browser_check.mjs'
 import {
   capture, loopback, outputArgument, readRenderedText, renderedProblems, reserveOutputDirectory, temporaryDirectory,
   withChrome, withEvidenceDirectory, withPages,
@@ -90,7 +91,7 @@ test('rendered audit checks each figure in place and preserves the pre-mount not
     { selector: '#results', figure: null, excludeFigures: true, segments: ['Results', 'Intro'] },
     { selector: '#results figure', figure: 0, segments: ['Bistro credit'] },
     { selector: '#results figure', figure: 1, segments: ['Bistro credit'] },
-    { selector: '#demo', figure: null, segments: ['Needs WebGL2', 'Demo note'] },
+    { selector: '#demo', figure: null, segments: ['Demo note'], mountNotice: { fallback: 'Needs WebGL2' } },
   ]
   const first = textElement('FIGURE', 'Bistro credit')
   const second = textElement('FIGURE', 'Bistro credit')
@@ -101,8 +102,89 @@ test('rendered audit checks each figure in place and preserves the pre-mount not
   first.childNodes[0].data = 'Caption only'
   assert.deepEqual(auditRendered(records, selectors), [
     '#results figure: missing rendered segment "Bistro credit"',
-    '#demo: missing rendered segment "Needs WebGL2"',
+    '#demo: missing rendered mount notice "Needs WebGL2"',
   ])
+})
+
+test('rendered audit requires the visible pending notice when the author configures it', () => {
+  const fallback = 'Needs WebGL2'
+  const pending = 'The interactive demo loads when you scroll here.'
+  const records = [{ selector: '#demo', segments: ['Demo note'], mountNotice: { fallback, pending } }]
+  const selectors = { '#demo': [textElement('SECTION', 'Demo note')] }
+  assert.deepEqual(auditRendered(records, selectors, pending), [])
+  for (const captured of [fallback, '', pending + ' Another sentence.']) {
+    assert.deepEqual(auditRendered(records, selectors, captured),
+      ['#demo: missing rendered mount notice "The interactive demo loads when you scroll here."'])
+  }
+  delete records[0].mountNotice.pending
+  assert.deepEqual(auditRendered(records, selectors, fallback), [])
+  assert.ok(auditRendered(records, selectors).length)
+})
+
+test('browser records the pending notice after inline startup and before the mount replaces it', () => {
+  const placeholder = { text: 'Static fallback' }
+  let slot = placeholder
+  let onReady
+  const document = {
+    readyState: 'loading',
+    addEventListener(type, listener) {
+      assert.equal(type, 'readystatechange')
+      onReady = listener
+    },
+    querySelector(selector) {
+      assert.equal(selector, '#demo-root > .slot-box')
+      return slot
+    },
+  }
+  const window = {}
+  const records = []
+  vm.runInNewContext(`(${browser.installRenderedAudit})(node => node.text, audit)`, {
+    document, window, audit(actual, readText, notice) {
+      assert.equal(actual, records)
+      return notice
+    },
+  })
+  onReady()
+  assert.equal(window.__pvhvAuditContent(records), '')
+  placeholder.text = 'The interactive demo loads when you scroll here.'
+  document.readyState = 'interactive'
+  onReady()
+  slot = null
+  document.readyState = 'complete'
+  onReady()
+  assert.equal(window.__pvhvAuditContent(records), placeholder.text)
+})
+
+test('browser scrolls the lazy mount before waiting for the initialized demo', async () => {
+  let scrolled = false
+  let checked = false
+  const demo = {
+    scrollIntoView(options) {
+      assert.equal(options.behavior, 'instant')
+      scrolled = true
+    },
+    querySelector(selector) {
+      if (selector === '.slot-box') return null
+      if (selector === '.pvhv-demo') return scrolled ? {} : null
+      assert.equal(selector, '.pvhv-demo-fallback[role="status"]')
+      checked = true
+      return { innerText: 'EXT_color_buffer_float, which this browser does not provide.' }
+    },
+  }
+  const page = {
+    signal: new AbortController().signal,
+    evaluate: fn => vm.runInNewContext(`(${fn})()`, {
+      document: { querySelector(selector) {
+        if (selector === '#demo-root') return demo
+        assert.ok(scrolled, 'mount readiness was polled before scrolling')
+        assert.equal(selector, '#demo-root .pvhv-demo-fallback')
+        return {}
+      } },
+      window: {},
+    }),
+  }
+  await browser.demoCheck(page, 'en', true, false)
+  assert.equal(checked, true)
 })
 
 test('rendered audit rejects transparent and zero-area text in inline descendants', () => {

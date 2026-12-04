@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import { content, type Lang, type Paper } from '../../lib/content'
+import { content, paperIdConflict, type Lang, type Paper } from '../../lib/content'
 import { renderRich } from '../../lib/rich'
 import { withBase } from '../../lib/url'
 import BibtexCopy from '../BibtexCopy.astro'
@@ -17,11 +17,43 @@ interface Props {
   twin?: string
 }
 const { lang, paper, route, mainId, twin } = Astro.props
+const conflict = paperIdConflict(paper.sections, mainId)
+if (conflict) throw new Error(conflict)
 const ui = content.ui[lang]
 const nav = paper.sections.flatMap(block => block.nav ? [{ href: '#' + block.id, label: block.nav }] : [])
 const firstFigureBlock = paper.sections.findIndex(block =>
   block.kind === 'figure' || (block.kind === 'section' && block.items.some(item => item.type === 'figure')))
 const footerLines = paper.footer?.map(renderRich)
+
+function visibleMountScript(item: { id: string, script: string, pending?: string }) {
+  const options = JSON.stringify({ id: item.id, src: withBase(item.script), pending: item.pending })
+    .replaceAll('<', '\\u003c')
+  return `(() => {
+    const { id, src, pending } = ${options};
+    const mount = document.getElementById(id);
+    if (!mount) return;
+    if (pending !== undefined) {
+      mount.querySelector(':scope > .slot-box > p').textContent = pending;
+    }
+    function insert() {
+      const script = document.createElement('script');
+      script.src = src;
+      document.body.append(script);
+    }
+    if (typeof IntersectionObserver !== 'function') {
+      insert();
+      return;
+    }
+    let inserted = false;
+    const observer = new IntersectionObserver(entries => {
+      if (inserted || !entries.some(entry => entry.isIntersecting)) return;
+      inserted = true;
+      observer.disconnect();
+      insert();
+    }, { rootMargin: '100% 0px' });
+    observer.observe(mount);
+  })();`
+}
 ---
 <BaseLayout {lang} {route} {mainId} {twin} {nav} {footerLines}
   title={paper.title} description={paper.description} homeHref="#top">
@@ -70,7 +102,9 @@ const footerLines = paper.footer?.map(renderRich)
                     <div class="slot-box pk-mount-fallback" role="note"><p>{item.fallback}</p></div>
                     {item.note && <p class="text-sm text-text-muted">{item.note}</p>}
                   </div>
-                  <script is:inline src={withBase(item.script)} defer></script>
+                  {item.load === 'visible'
+                    ? <script is:inline set:html={visibleMountScript(item)}></script>
+                    : <><script is:inline src={withBase(item.script)} defer></script>{' '}</>}
                 </>
             }
           })}

@@ -124,7 +124,7 @@ To refresh the vendored kit, run `node kit/site/vendor.mjs update --studio /path
 
 The method diagrams redraw Figs. 2 and 3(a) and Sec. 4.1/Fig. 7 of the paper. The panels retain their English lettering, white backgrounds, diagram colours and bilingual captions and alt text. The teaser shows the San Miguel courtyard and both results figures compare San Miguel with Bistro. Their captions include model credits.
 
-The deferred `assets/js/demo.js` replaces the direct `.slot-box` child of `#demo-root` with the WebGL2 demo or a localized fallback. The demo includes a CC0 chess set and a procedural blocks scene, with attribution and the re-implementation label. Drag the demo view or Tab to the canvas and use the arrow keys. WebGL2, floating-point render targets and four draw buffers are required. See [demo controls and checks](demo/README.md).
+The page loads `assets/js/demo.js` as the demo nears the viewport. The script replaces the direct `.slot-box` child of `#demo-root` with the WebGL2 demo or a localized fallback. The demo includes a CC0 chess set and a procedural blocks scene, with attribution and the re-implementation label. Drag the demo view or Tab to the canvas and use the arrow keys. WebGL2, floating-point render targets and four draw buffers are required. See [demo controls and checks](demo/README.md).
 
 ## Model licences and attribution
 

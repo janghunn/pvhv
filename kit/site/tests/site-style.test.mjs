@@ -107,6 +107,59 @@ test('the demo frame uses the card radius and preserves the direct mount fallbac
   }
 })
 
+test('both generated routes show a pending notice and request the demo only near the viewport', () => {
+  const notices = [
+    'The interactive demo loads when you scroll here.',
+    '이 위치까지 스크롤하면 인터랙티브 데모를 불러옵니다.',
+  ]
+  for (const [index, { html }] of pages.entries()) {
+    const source = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(([, script]) => script).find(script => script.includes('"id":"demo-root"'))
+    assert.ok(source, 'Missing the demo viewport loader')
+    assert.doesNotMatch(html, /<script\b[^>]*src="\/pvhv\/assets\/js\/demo\.js"/)
+
+    const notice = { textContent: 'Static fallback' }
+    const mount = { querySelector: () => notice }
+    const scripts = []
+    const document = {
+      getElementById(id) {
+        assert.equal(id, 'demo-root')
+        return mount
+      },
+      createElement(tag) {
+        assert.equal(tag, 'script')
+        return {}
+      },
+      body: { append: script => scripts.push(script.src) },
+    }
+    let onIntersection
+    let disconnected = false
+    class IntersectionObserver {
+      constructor(callback, options) {
+        assert.equal(options.rootMargin, '100% 0px')
+        onIntersection = callback
+      }
+      observe(element) { assert.equal(element, mount) }
+      disconnect() { disconnected = true }
+    }
+    vm.runInNewContext(source, { document, IntersectionObserver })
+    assert.equal(notice.textContent, notices[index])
+    assert.deepEqual(scripts, [])
+    onIntersection([{ isIntersecting: false }])
+    assert.deepEqual(scripts, [])
+    onIntersection([{ isIntersecting: true }])
+    onIntersection([{ isIntersecting: true }])
+    assert.equal(disconnected, true)
+    assert.deepEqual(scripts, ['/pvhv/assets/js/demo.js'])
+
+    scripts.length = 0
+    notice.textContent = 'Static fallback'
+    vm.runInNewContext(source, { document })
+    assert.equal(notice.textContent, notices[index])
+    assert.deepEqual(scripts, ['/pvhv/assets/js/demo.js'])
+  }
+})
+
 test('the method figures have a larger row gap below the desktop breakpoint', () => {
   for (const { css } of pages) {
     const frame = ruleFor(css, '#method .pk-figure-frame')

@@ -439,5 +439,21 @@
     "lang": "ko",
     "record": "top",
     "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "button",
+    "label": "Switch to dark theme",
+    "lang": "en",
+    "record": "header",
+    "reason": "The kit theme toggle takes its accessible name from its visible text and exposes its state with aria-pressed"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "button",
+    "label": "다크 테마로 전환",
+    "lang": "ko",
+    "record": "header",
+    "reason": "The kit theme toggle takes its accessible name from its visible text and exposes its state with aria-pressed"
   }
 ]

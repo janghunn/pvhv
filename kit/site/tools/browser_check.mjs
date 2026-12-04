@@ -574,14 +574,14 @@ async function loadExpectedSegments(signal) {
   }
 }
 
-function installRenderedAudit(readText, audit) {
-  let fallbackText = ''
-  window.__pvhvAuditContent = records => audit(records, readText, fallbackText)
-  // The deferred loader replaces the fallback. Capture it while it is rendered in the document.
+export function installRenderedAudit(readText, audit) {
+  let mountNoticeText = ''
+  window.__pvhvAuditContent = records => audit(records, readText, mountNoticeText)
+  // Capture the visible notice after inline startup and before the demo replaces its slot.
   document.addEventListener('readystatechange', () => {
     const node = document.querySelector('#demo-root > .slot-box')
     if (!node || document.readyState !== 'interactive') return
-    fallbackText = readText(node)
+    mountNoticeText = readText(node)
   })
 }
 
@@ -643,19 +643,23 @@ export function readRenderedText(root, excludeFigures = false) {
   return read(root)
 }
 
-export function renderedProblems(records, readText, fallbackText = '') {
+export function renderedProblems(records, readText, mountNoticeText = '') {
   const normalize = text => text.replace(/\s+/g, ' ').trim()
   const problems = []
-  for (const { selector, figure, excludeFigures, segments } of records) {
+  for (const { selector, figure, excludeFigures, segments, mountNotice } of records) {
     const nodes = document.querySelectorAll(selector)
     const node = nodes[figure ?? 0]
     if (!node || !node.getClientRects().length) {
       problems.push('Missing rendered record: ' + selector)
       continue
     }
-    let text = readText(node, excludeFigures)
-    if (selector === '#demo') text += ' ' + fallbackText
-    let remaining = [normalize(text)]
+    if (mountNotice) {
+      const expected = mountNotice.pending ?? mountNotice.fallback
+      if (normalize(mountNoticeText) !== expected) {
+        problems.push(`${selector}: missing rendered mount notice ${JSON.stringify(expected)}`)
+      }
+    }
+    const remaining = [normalize(readText(node, excludeFigures))]
     for (const segment of [...segments].sort((a, b) => b.length - a.length)) {
       const index = remaining.findIndex(candidate => candidate.includes(segment))
       if (index < 0) {
@@ -686,7 +690,8 @@ export async function checkPineAccent(page, theme) {
     'Pine accent tokens for ' + theme + ' must equal ' + expected, tokens)
 }
 
-async function demoCheck(page, lang, disabled, blocks) {
+export async function demoCheck(page, lang, disabled, blocks) {
+  await page.evaluate(() => document.querySelector('#demo-root').scrollIntoView({ block: 'center', behavior: 'instant' }))
   await waitFor(() => page.evaluate(() => Boolean(window.PVHVDemo || document.querySelector('#demo-root .pvhv-demo-fallback'))),
     'WebGL2 demo or fallback', page.signal)
   const state = await page.evaluate(() => {
