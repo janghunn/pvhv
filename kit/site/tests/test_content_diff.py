@@ -38,11 +38,62 @@ class ContentDiffTests(unittest.TestCase):
         problems, explained, exported = self.audit()
         self.assertEqual(problems, [])
         self.assertCountEqual(explained, self.expected)
-        self.assertEqual(sum(entry['reason'] == 'korean-writing C-11' for entry in explained), 14)
-        for records in exported.values():
+        self.assertEqual(sum(entry['reason'] == 'korean-writing C-11' for entry in explained), 11)
+        for lang, records in exported.items():
             self.assertEqual(sum(record['selector'] == '#results figure' for record in records), 2)
-            results = next(record for record in records if record['selector'] == '#results')
-            self.assertFalse(any('Amazon Lumberyard Bistro' in segment for segment in results['segments']))
+            old = Page(self.old, lang, published=True)
+            original, _, _ = old.records()
+            hero = next(record for record in records if record['selector'] == '#top')
+            credits = next(record for record in records if record['selector'] == '#credits')
+            self.assertTrue(all(segment in hero['segments'] for segment in original['takeaway'].text))
+            self.assertEqual(sum('Amazon Lumberyard Bistro ©' in segment for segment in credits['segments']), 1)
+            for record in records:
+                if record['figure'] is not None:
+                    self.assertFalse(any('Amazon Lumberyard Bistro ©' in segment or 'San Miguel 2.0 ©' in segment
+                                         for segment in record['segments']))
+
+    def test_takeaway_and_credits_are_preserved_in_their_new_locations(self):
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                old = Page(self.old, lang, published=True)
+                original, _, _ = old.records()
+                page = Page(html, lang)
+                divided, _, problems = page.records()
+                self.assertEqual(problems, [])
+                main = next(node for node in page.walk(page.document) if node.attrs.get('id') == 'main')
+                ids = [child.attrs.get('id') for child in main.children if hasattr(child, 'attrs')]
+                self.assertEqual(ids[ids.index('results') + 1], 'credits')
+                self.assertNotIn('takeaway', ids)
+                hero = next(node for node in page.walk(main) if node.attrs.get('id') == 'top')
+                children = [child for child in hero.children if hasattr(child, 'attrs')]
+                heading_index = next(index for index, child in enumerate(children) if child.tag == 'h1')
+                self.assertEqual(children[heading_index + 1].attrs.get('id'), 'takeaway')
+                nav = next(node for node in page.walk(page.document) if node.tag == 'nav')
+                self.assertFalse(any(node.attrs.get('href') == '#credits' for node in page.walk(nav)))
+                self.assertEqual(divided['credits'].text[2:], [
+                    text for text in original['results/figure[1]'].text
+                    if text.startswith(('San Miguel 2.0 ©', 'Amazon Lumberyard Bistro ©'))
+                ])
+                self.assertEqual(divided['credits'].links, original['results/figure[1]'].links)
+                self.assertTrue(any(href.endswith('#credits') for href, _ in divided['footer'].links))
+
+    def test_moving_the_credits_past_the_bibtex_fails(self):
+        html = self.pages['en']
+        credit_section = re.search(r'<section id="credits".*?</section>', html, re.S)[0]
+        self.changed('en', html.replace(credit_section, '', 1).replace('</main>', credit_section + '</main>', 1),
+                     'Unexpected section order in #main')
+
+    def test_changed_or_missing_data_pending_is_an_unexplained_rendered_difference(self):
+        for lang, html in self.pages.items():
+            def replace_pending(opening):
+                opening = re.sub(r' data-pending="[^"]*"', '', opening[0])
+                return opening[:-1] + ' data-pending="Altered notice.">'
+
+            with self.subTest(lang=lang):
+                mutated = re.sub(r'<div id="demo-root"[^>]*>', replace_pending, html, count=1)
+                self.changed(lang, mutated, '"state": "rendered"')
+                self.changed(lang, re.sub(r' data-pending="[^"]*"', '', html, count=1),
+                             'Stale expected difference')
 
     def test_removed_or_hidden_fact_fails(self):
         title = self.facts['title']
@@ -52,19 +103,22 @@ class ContentDiffTests(unittest.TestCase):
         self.changed('en', self.pages['en'].replace(name + '</li>', '<span hidden>' + name + '</span></li>', 1),
                      'missing or out-of-order author')
 
-    def test_removed_credit_does_not_match_another_figure(self):
-        mutated, count = re.subn(r'<p\b[^>]*>Amazon Lumberyard Bistro ©.*?</p>', '', self.pages['en'], count=1)
+    def test_moved_credit_cannot_be_satisfied_by_the_wrong_record(self):
+        credit = re.search(r'<li\b[^>]*>Amazon Lumberyard Bistro ©.*?</li>', self.pages['en'])[0]
+        mutated = self.pages['en'].replace(credit, '', 1)
+        mutated, count = re.subn(r'</figcaption>', '<p>' + credit.split('>', 1)[1].removesuffix('</li>') +
+                                 '</p></figcaption>', mutated, count=1)
         self.assertEqual(count, 1)
         self.assertIn('Amazon Lumberyard Bistro ©', mutated)
-        self.changed('en', mutated, 'results/figure[1]')
+        self.changed('en', mutated, '"record": "credits"')
 
-    def test_swapped_panels_and_changed_korean_caption_link_fail(self):
+    def test_swapped_panels_and_changed_korean_credit_link_fail(self):
         a, b = 'method-pvhv-definition.svg', 'method-pvhv-edges.svg'
         mutated = self.pages['en'].replace(a, '~swap~').replace(b, a).replace('~swap~', b)
         self.changed('en', mutated, 'media-missing')
         old = 'https://creativecommons.org/licenses/by/3.0/'
         mutated = self.pages['ko'].replace(old, old.replace('3.0', '2.0'), 1)
-        self.changed('ko', mutated, 'link-missing')
+        self.changed('ko', mutated, 'Unexpected {"kind": "link-added", "href": "https://creativecommons.org/licenses/by/2.0/"')
 
     def test_removed_translation_or_changed_bibtex_fails(self):
         page = Page(self.pages['ko'], 'ko')

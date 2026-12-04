@@ -17,7 +17,7 @@ interface Props {
   twin?: string
 }
 const { lang, paper, route, mainId, twin } = Astro.props
-const conflict = paperIdConflict(paper.sections, mainId)
+const conflict = paperIdConflict(paper, mainId)
 if (conflict) throw new Error(conflict)
 const ui = content.ui[lang]
 const nav = paper.sections.flatMap(block => block.nav ? [{ href: '#' + block.id, label: block.nav }] : [])
@@ -25,13 +25,12 @@ const firstFigureBlock = paper.sections.findIndex(block =>
   block.kind === 'figure' || (block.kind === 'section' && block.items.some(item => item.type === 'figure')))
 const footerLines = paper.footer?.map(renderRich)
 
-function visibleMountScript(item: { id: string, script: string, pending?: string }) {
-  const options = JSON.stringify({ id: item.id, src: withBase(item.script), pending: item.pending })
-    .replaceAll('<', '\\u003c')
+function visibleMountScript(id: string) {
+  const mountId = JSON.stringify(id).replaceAll('<', '\\u003c')
   return `(() => {
-    const { id, src, pending } = ${options};
-    const mount = document.getElementById(id);
+    const mount = document.getElementById(${mountId});
     if (!mount) return;
+    const { src, pending } = mount.dataset;
     if (pending !== undefined) {
       mount.querySelector(':scope > .slot-box > p').textContent = pending;
     }
@@ -96,16 +95,19 @@ function visibleMountScript(item: { id: string, script: string, pending?: string
                 </ul>
               case 'figure':
                 return <PaperFigure figure={item.figure} zoomLabels={ui.zoom} first={itemIndex === firstFigureItem} />
-              case 'mount':
+              case 'mount': {
+                const visible = item.load === 'visible'
                 return <>
-                  <div id={item.id} class="space-y-3">
+                  <div id={item.id} class="space-y-3" data-src={visible ? withBase(item.script) : undefined}
+                    data-pending={visible ? item.pending : undefined}>
                     <div class="slot-box pk-mount-fallback" role="note"><p>{item.fallback}</p></div>
                     {item.note && <p class="text-sm text-text-muted">{item.note}</p>}
                   </div>
-                  {item.load === 'visible'
-                    ? <script is:inline set:html={visibleMountScript(item)}></script>
+                  {visible
+                    ? <script is:inline set:html={visibleMountScript(item.id)}></script>
                     : <><script is:inline src={withBase(item.script)} defer></script>{' '}</>}
                 </>
+              }
             }
           })}
         </Section>

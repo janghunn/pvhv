@@ -771,15 +771,20 @@ async function matrixPage(page, url, lang, theme, width, file, records, blocks) 
   await demoCheck(page, lang, false, false)
   const state = await page.evaluate(async () => {
     await document.fonts.ready
+    const toggle = document.querySelector('[data-pk="theme-toggle"]')
     return {
       lang: document.documentElement.lang,
       theme: document.documentElement.dataset.theme,
       width: document.documentElement.scrollWidth,
       inner: innerWidth,
       open: document.querySelector('#abstract details').open,
+      themeLabel: toggle.textContent.trim(),
+      themePressed: toggle.getAttribute('aria-pressed'),
     }
   })
   requireState(state.lang === lang && state.theme === theme && state.width <= state.inner && !state.open, 'Page state', state)
+  requireState(state.themeLabel === (lang === 'ko' ? '다크 테마' : 'Dark theme') &&
+    state.themePressed === String(theme === 'dark'), 'Theme toggle name and pressed state', state)
   await checkPineAccent(page, theme)
   await contrastCheck(page)
   const fonts = await paperFonts(page)

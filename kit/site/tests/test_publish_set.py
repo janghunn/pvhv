@@ -6,7 +6,7 @@ from pathlib import Path
 CHECKS = Path(__file__).resolve().parents[1] / 'checks'
 sys.path.insert(0, str(CHECKS))
 
-from publish_set import BASELINE, ROOT, blob, git, tree, validate
+from publish_set import BASELINE, ROOT, blob, git, html_urls, tree, validate
 
 
 class PublishSetTests(unittest.TestCase):
@@ -32,6 +32,19 @@ class PublishSetTests(unittest.TestCase):
 
     def test_candidate_publish_set_is_complete(self):
         self.assertEqual(self.audit(self.files), [])
+
+    def test_lazy_demo_data_src_resolves_in_both_routes(self):
+        script = '/pvhv/assets/js/demo.js'
+        for name in ['index.html', 'ko/index.html']:
+            with self.subTest(name=name):
+                html = self.blobs[self.files[name][2]]
+                self.assertIn(f'data-src="{script}"'.encode(), html)
+                self.assertIn(script, list(html_urls(html.decode())))
+                entries = dict(self.files)
+                missing = '/pvhv/assets/js/typo.js'
+                self.set_blob(entries, name, html.replace(f'data-src="{script}"'.encode(),
+                                                          f'data-src="{missing}"'.encode()))
+                self.assertIn(f"docs/{name}: missing URL target '{missing}'", self.audit(entries))
 
     def test_baseline_reader_uses_git_blobs_even_when_working_html_differs(self):
         baseline = tree(BASELINE)

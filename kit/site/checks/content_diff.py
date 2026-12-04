@@ -14,7 +14,11 @@ from urllib.parse import urljoin
 
 CHECKS = Path(__file__).resolve().parent
 ROOT = CHECKS.parents[2]
-SECTIONS = ('top', 'overview', 'takeaway', 'abstract', 'method', 'demo', 'results', 'reimplementation', 'bibtex')
+SECTIONS = ('top', 'overview', 'takeaway', 'abstract', 'method', 'demo', 'results', 'credits', 'reimplementation', 'bibtex')
+PUBLISHED_DISCLAIMERS = (
+    "Re-implementation (2026), not the code used for the paper's experiments.",
+    '재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.',
+)
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 INLINE = {'b', 'code', 'em', 'i', 'span', 'strong', 'sub', 'sup'}
 HIDDEN_STYLE = re.compile(
@@ -69,6 +73,7 @@ class Record:
     links: list
     media: list
     labels: list
+    mount_notice: dict = field(default_factory=dict)
 
 
 class Page:
@@ -125,7 +130,9 @@ class Page:
         pending = ''
 
         def inline(element):
-            return (element.tag in INLINE or (element.tag == 'a' and node.tag in {'p', 'figcaption', 'li'})) and not (
+            link_in_text = element.tag == 'a' and (
+                node.tag in {'p', 'figcaption', 'li'} or 'credit' in node.attrs.get('class', '').split())
+            return (element.tag in INLINE or link_in_text) and not (
                 {'panel-title', 'credit', 'block'}.intersection(element.attrs.get('class', '').split()))
 
         for child in node.children:
@@ -144,19 +151,40 @@ class Page:
 
     def record(self, selector, node, excluded=frozenset()):
         descendants = list(self.walk(node, excluded))
-        return Record(selector, list(self.segments(node, excluded)),
+        text = list(self.segments(node, excluded))
+        if self.published and node.tag == 'figure':
+            # Compare the published caption and its repeated disclaimer separately.
+            for index, segment in enumerate(text):
+                suffix = next((sentence for sentence in PUBLISHED_DISCLAIMERS if segment.endswith(' ' + sentence)), None)
+                if suffix:
+                    text[index:index + 1] = [segment.removesuffix(' ' + suffix), suffix]
+                    break
+        notice = {}
+        if selector == '#demo':
+            mount = next((element for element in descendants if element.attrs.get('id') == 'demo-root'), None)
+            if mount:
+                slot = next((child for child in mount.children if isinstance(child, Element) and
+                             'slot-box' in child.attrs.get('class', '').split() and self.visible(child)), None)
+                if slot and (fallback := normalize(self.plain(slot))):
+                    notice['fallback'] = fallback
+                if 'data-pending' in mount.attrs:
+                    notice['pending'] = normalize(mount.attrs['data-pending'] or '')
+        return Record(selector, text,
                       [(urljoin(self.url, element.attrs['href']), normalize(self.plain(element)))
                        for element in descendants if element.tag == 'a' and 'href' in element.attrs],
                       [(urljoin(self.url, element.attrs['src']), element.attrs.get('alt'))
                        for element in descendants if element.tag == 'img' and 'src' in element.attrs],
                       [(element.tag, normalize(element.attrs['aria-label'] or ''))
-                       for element in descendants if 'aria-label' in element.attrs])
+                       for element in descendants if 'aria-label' in element.attrs], notice)
 
     def records(self):
         all_elements = list(self.walk(self.document, visible_only=False))
         visible = set(self.walk(self.document))
         records, headings, problems = {}, {}, []
+        masthead = None
         for name in ('header', 'footer', 'skip', 'main', *SECTIONS):
+            if self.published and name == 'credits':
+                continue
             if name == 'skip':
                 selector = 'a[href="#main"]'
                 matches = [node for node in all_elements if node.tag == 'a' and node.attrs.get('href') == '#main']
@@ -170,9 +198,21 @@ class Page:
                 problems.append(f'Expected one visible {selector}, found {len(matches)}')
                 continue
             node = matches[0]
+            if name == 'top':
+                masthead = node
+            if name == 'takeaway' and not self.published:
+                if masthead is None or node not in masthead.children:
+                    problems.append('Expected #takeaway inside the masthead')
+                continue  # Its text belongs to the new #top record.
             if name == 'main':
                 if node.tag != 'main':
                     problems.append('Expected #main to be a main element')
+                omitted = 'credits' if self.published else 'takeaway'
+                expected_sections = [section for section in SECTIONS if section != omitted]
+                actual_sections = [child.attrs.get('id') for child in node.children
+                                   if isinstance(child, Element) and self.visible(child)]
+                if actual_sections != expected_sections:
+                    problems.append(f'Unexpected section order in #main: {actual_sections}')
                 continue
             if name in SECTIONS:
                 if self.published and node.tag != 'section':
@@ -188,6 +228,8 @@ class Page:
                         problems.append(f'Expected one visible {tag} in {selector}')
             figures = [child for child in self.walk(node) if child.tag == 'figure']
             records[name] = self.record(selector, node, set(figures))
+            if name == 'demo' and 'fallback' not in records[name].mount_notice:
+                problems.append('Expected a visible direct demo mount fallback')
             for index, figure in enumerate(figures, start=1):
                 records[f'{name}/figure[{index}]'] = self.record(selector + ' figure', figure)
         return records, headings, problems
@@ -247,7 +289,7 @@ def korean_comma_changes(old, new, entries):
     text = [corrected(segment, new.text) for segment in old.text]
     media = [(src, corrected(alt, [candidate for address, candidate in new.media if address == src])
               if alt is not None else None) for src, alt in old.media]
-    return Record(old.selector, text, old.links, media, old.labels), changes
+    return Record(old.selector, text, old.links, media, old.labels, old.mount_notice), changes
 
 
 def changes(old, new, entries):
@@ -257,11 +299,19 @@ def changes(old, new, entries):
     yield from ordered_changes(old.links, new.links, 'link', 'href', 'label')
     yield from ordered_changes(old.media, new.media, 'media', 'src', 'alt')
     yield from ordered_changes(old.labels, new.labels, 'aria-label', 'tag', 'label')
+    old_pending = old.mount_notice.get('pending')
+    new_pending = new.mount_notice.get('pending')
+    if old_pending != new_pending:
+        if old_pending is not None:
+            yield dict(kind='missing', text=old_pending, state='rendered')
+        if new_pending is not None:
+            yield dict(kind='added', text=new_pending, state='rendered')
 
 
 def compare(published, pages, facts, readme, expected):
     problems, explained, exported = [], [], {}
     unused = list(expected)
+    empty_record = Record('', [], [], [], [])
     citations = re.findall(r'^\x60\x60\x60bibtex\n(.*?)^\x60\x60\x60$', readme, flags=re.M | re.S)
 
     for lang, html in pages.items():
@@ -270,15 +320,13 @@ def compare(published, pages, facts, readme, expected):
         b, headings_b, new_errors = new.records()
         problems.extend(f'{lang}: {error}' for error in old_errors + new_errors)
         for name in SECTIONS:
-            if headings_a.get(name) != headings_b.get(name):
+            if name not in ('takeaway', 'credits') and headings_a.get(name) != headings_b.get(name):
                 problems.append(f'{lang}: heading or label changed in #{name}')
-        if list(a) != list(b):
+        if [name for name in a if name != 'takeaway'] != [name for name in b if name != 'credits']:
             problems.append(f'{lang}: record/figure structure differs: {list(a)} vs {list(b)}')
-        for name, origin in a.items():
-            if name not in b:
-                continue
+        for name in dict.fromkeys((*a, *b)):
             entries = [entry for entry in unused if entry['lang'] == lang and entry['record'] == name]
-            for difference in changes(origin, b[name], entries):
+            for difference in changes(a.get(name, empty_record), b.get(name, empty_record), entries):
                 difference.update(lang=lang, record=name)
                 entry = next((entry for entry in entries if
                               difference == {key: value for key, value in entry.items() if key != 'reason'}), None)
@@ -316,11 +364,16 @@ def compare(published, pages, facts, readme, expected):
                 if facts[key] not in [href for href, _ in top.links]:
                     problems.append(f'en: {key} differs from facts.json')
 
-        exported[lang] = [
-            dict(selector=record.selector, figure=int(name.split('[')[-1][:-1]) - 1 if '/figure[' in name else None,
-                 excludeFigures=any(key.startswith(name + '/figure[') for key in b), segments=record.text)
-            for name, record in b.items()
-        ]
+        exported[lang] = []
+        for name, record in b.items():
+            segments = list(record.text)
+            entry = dict(selector=record.selector,
+                         figure=int(name.split('[')[-1][:-1]) - 1 if '/figure[' in name else None,
+                         excludeFigures=any(key.startswith(name + '/figure[') for key in b), segments=segments)
+            if 'fallback' in record.mount_notice:
+                segments.remove(record.mount_notice['fallback'])
+                entry['mountNotice'] = record.mount_notice
+            exported[lang].append(entry)
 
     problems.extend('Stale expected difference ' + json.dumps(entry, ensure_ascii=False) for entry in unused)
     return problems, explained, exported
@@ -355,21 +408,6 @@ def export_segments(path, exported):
             Path(temp.name).unlink(missing_ok=True)
 
 
-def add_mount_notices(exported):
-    for lang, records in exported.items():
-        project = json.loads((ROOT / f'kit/paper-kit/content/project.{lang}.json').read_text(encoding='utf-8'))
-        mount = next((item for block in project['sections'] if block['id'] == 'demo'
-                      for item in block['items'] if item['type'] == 'mount' and item['id'] == 'demo-root'), None)
-        if mount is None:
-            raise ValueError(f'{lang}: missing demo-root mount in project content')
-        record = next(record for record in records if record['selector'] == '#demo')
-        fallback = normalize(mount['fallback'])
-        record['segments'].remove(fallback)
-        record['mountNotice'] = {'fallback': fallback}
-        if mount.get('load') == 'visible' and 'pending' in mount:
-            record['mountNotice']['pending'] = normalize(mount['pending'])
-
-
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--export', type=Path)
@@ -381,7 +419,6 @@ def main():
             print('CONTENT-DIFF: FAIL', file=sys.stderr)
             return 1
         if args.export:
-            add_mount_notices(exported)
             export_segments(args.export, exported)
         for entry in explained:
             print(json.dumps(entry, ensure_ascii=False))

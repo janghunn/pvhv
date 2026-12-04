@@ -1,6 +1,6 @@
 {
   "studio": "web-style-studio",
-  "commit": "2abe3ab4cd3eddf944441659e3f8d6bede81780f",
+  "commit": "0c7c2d38c31e6819f5774e280679721153f6a109",
   "files": {
     "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
     "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
@@ -33,12 +33,12 @@
     "paper-kit/src/components/TldrBand.astro": "c2d93f0821d665bfa8e50da9969d4e579d258a3819d36b95c126bf3250a22122",
     "paper-kit/src/components/cv/CvPage.astro": "71abfb06899f6b4853b964872a6aed26138ffd3a9c8d2a40c0318db43e12e426",
     "paper-kit/src/components/project/PaperFigure.astro": "0c56734ec8cd3539efa5c3b67e2d7a2c1317f0ac7899121f7c111db95a074e19",
-    "paper-kit/src/components/project/PaperHero.astro": "ad7a7ac2aece6b1cdae39d5d36c924644f358486487808644b193676aa9c6d6f",
-    "paper-kit/src/components/project/PaperPage.astro": "378e4035858723e0470c0510a4067a5f1c5b4a429b12427348b8e6872125e4fd",
+    "paper-kit/src/components/project/PaperHero.astro": "c81bbcb058a4d09865f4cfe22f152cb2e69ebceefa3eb970c5698c0b21231e2b",
+    "paper-kit/src/components/project/PaperPage.astro": "f6efacec0db84f204d440bdc9d5cd50b9280aea3435de2b4585901d9ff41341f",
     "paper-kit/src/components/project/Rich.astro": "2a7054bd318b88644a748ccfb03db7455a7500738503b85f52886fcb85b4c0ec",
     "paper-kit/src/components/project/zoom.ts": "e0e1bb329f509e7331e97b2547b04115277214daa8c1ef8aa67d5923df371ecc",
     "paper-kit/src/layouts/BaseLayout.astro": "1f9f905a6d23d3a23a82f05e56a3aafa19d9e44c2ceb30e454112bc873552cc5",
-    "paper-kit/src/lib/content.ts": "6b3d7b74940177a051bcfe7594a5d3cf83cedda57d193ba0d110404c6702328d",
+    "paper-kit/src/lib/content.ts": "3a9d1927923da5a98b70f37a725707b6b57f22a05a6e53af1671647bd5ecc3fb",
     "paper-kit/src/lib/rich.ts": "99f879ba453c7cc14d8fd780e98b260749e555ce74e37d98caf3bbfb3f6e4f8a",
     "paper-kit/src/lib/url.ts": "f9401f3f1f39d664c444f4c622c59e9ec729ef2f3e56f317923b2161d5780200",
     "paper-kit/src/scripts/splat-runtime.ts": "b025e466e15392bd9d8b20d955b1c4879786937ca303b4cc7214b138de23982d",

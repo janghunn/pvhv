@@ -218,7 +218,7 @@ const paperBlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('bibtex'), ...blockFields, title: text }),
 ])
 
-export function paperIdConflict(sections: PaperBlock[], mainId?: string) {
+export function paperIdConflict({ sections, takeaway }: { sections: PaperBlock[], takeaway?: { id: string } }, mainId?: string) {
   const generated = new Map([
     ['top', 'generated masthead ID'],
     ['main', 'generated main ID'],
@@ -248,6 +248,7 @@ export function paperIdConflict(sections: PaperBlock[], mainId?: string) {
     }
     return ids
   })
+  if (takeaway) authored.push({ id: takeaway.id, path: 'takeaway.id' })
   const seen = new Map<string, string>()
   for (const { id, path } of authored) {
     const owner = generated.get(id)
@@ -256,19 +257,20 @@ export function paperIdConflict(sections: PaperBlock[], mainId?: string) {
       return `${reason}ID "${id}" at ${path} conflicts with the ${owner}`
     }
     const previous = seen.get(id)
-    if (previous) return `Block IDs must be unique across blocks and mounts. ID "${id}" at ${previous} also occurs at ${path}`
+    if (previous) return `Block IDs must be unique across the paper. ID "${id}" at ${previous} also occurs at ${path}`
     seen.set(id, path)
   }
 }
 
 const paper = z.strictObject({
   title: text, brand: text.optional(), heroLabel: text.optional(), description: text, venue: text, venueHref: href.optional(),
+  takeaway: z.strictObject({ id, text }).optional(),
   authors: z.array(person.extend({ mark: affiliationMark.optional() })).min(1),
   affiliation: z.strictObject({ name: text, mark: affiliationMark.optional() }),
   links: z.array(link).min(1), notice: rich.optional(), footer: z.array(rich).min(1).max(6).optional(), bibtex,
   sections: z.array(paperBlock).min(1),
-}).superRefine(({ affiliation, authors, sections }, context) => {
-  const conflict = paperIdConflict(sections)
+}).superRefine(({ affiliation, authors, sections, takeaway }, context) => {
+  const conflict = paperIdConflict({ sections, takeaway })
   if (conflict) context.addIssue({ code: 'custom', path: ['sections'], message: conflict })
   for (const [index, author] of authors.entries()) {
     if (author.mark !== affiliation.mark) {

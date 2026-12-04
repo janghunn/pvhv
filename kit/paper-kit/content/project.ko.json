@@ -2,6 +2,10 @@
   "brand": "PVHV",
   "heroLabel": "제목, 저자, 자료",
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
+  "takeaway": {
+    "id": "takeaway",
+    "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다."
+  },
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",
   "venue": "ACM Transactions on Graphics 42(4), Article 86, 2023년 8월 (SIGGRAPH 2023)",
   "venueHref": "https://doi.org/10.1145/3592108",
@@ -35,7 +39,7 @@
   "notice": "이 페이지의 코드, 그림, 데모: 독립적인 2026년 재구현 — <a href=\"#reimplementation\">자세히</a>.",
   "footer": [
     "초록과 서지 정보는 논문 J. Kim and S. Lee, ACM Trans. Graphics 42(4), 2023, doi:10.1145/3592108에서 가져왔습니다.",
-    "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. 캡션과 저장소 README를 참고하세요."
+    "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. <a href=\"#credits\">장면 모델 출처</a>와 저장소 README를 참고하세요."
   ],
   "bibtex": "@article{kim2023pvhv,\nauthor = {Kim, Janghun and Lee, Sungkil},\ntitle = {Potentially Visible Hidden-Volume Rendering for Multi-View Warping},\nyear = {2023},\nissue_date = {August 2023},\npublisher = {Association for Computing Machinery},\naddress = {New York, NY, USA},\nvolume = {42},\nnumber = {4},\nissn = {0730-0301},\nurl = {https://doi.org/10.1145/3592108},\ndoi = {10.1145/3592108},\nabstract = {This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping. PVHVs are 3D volumes that are occluded at a known source view, but potentially visible at novel views. Given a bound of novel views, we define PVHVs using the edges of foreground fragments from the known view and the bound of novel views. PVHVs can be used to batch-test the visibilities of source fragments without iterating individual novel views in multi-fragment rendering, and thereby, cull redundant fragments prior to warping. We realize the model of PVHVs in Depth Peeling (DP). Our Effective Depth Peeling (EDP) can reduce the number of completely hidden fragments, capture important fragments early, and reduce warping cost. We demonstrate the benefit of our PVHVs and EDP in terms of memory, quality, and performance in multi-view warping.},\njournal = {ACM Trans. Graph.},\nmonth = jul,\narticleno = {86},\nnumpages = {11},\nkeywords = {potentially visible hidden volume, visibility, multi-fragment rendering, depth peeling, view warping}\n}\n",
   "sections": [
@@ -53,18 +57,9 @@
             "alt": "Blender Cycles로 렌더링한 San Miguel 안뜰입니다. 기울어진 경계선 오른쪽은 같은 픽셀 뒤의 첫 숨은 레이어이며 PVHV 테스트가 각 프래그먼트를 유지하거나 컬링하는지에 따라 색을 표시합니다."
           }
         ],
-        "caption": "왼쪽: 재구현의 원본 카메라에서 Blender Cycles 5.2.2로 경로 추적한 San Miguel 안뜰입니다. 경계선 오른쪽: 같은 픽셀 뒤의 첫 숨은 레이어(h = 1)를 재구현의 PVHV 테스트로 계산했습니다. 유지하는 프래그먼트는 원래 색, 컬링하는 프래그먼트는 짙은 주황빛 갈색, 숨은 표면이 없는 픽셀은 짙은 회청색입니다. 재구현(2026)이며 논문 실험에 쓰인 코드가 아닙니다.",
-        "credits": [
-          "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a> 제공; <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a> 라이선스입니다."
-        ],
+        "caption": "왼쪽: 재구현의 원본 카메라에서 Blender Cycles 5.2.2로 경로 추적한 San Miguel 안뜰입니다. 경계선 오른쪽: 같은 픽셀 뒤의 첫 숨은 레이어(h = 1)를 재구현의 PVHV 테스트로 계산했습니다. 유지하는 프래그먼트는 원래 색, 컬링하는 프래그먼트는 짙은 주황빛 갈색, 숨은 표면이 없는 픽셀은 짙은 회청색입니다.",
         "zoom": 960
       }
-    },
-    {
-      "kind": "band",
-      "id": "takeaway",
-      "label": "요약",
-      "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다."
     },
     {
       "kind": "abstract",
@@ -164,11 +159,7 @@
                 "alt": "잠재적 가시 은닉 볼륨이 유지하거나 컬링한 원본 프래그먼트입니다."
               }
             ],
-            "caption": "전체 깊이 필링(BDP)의 숨은 레이어 h = 1입니다. EDP가 유지하는 프래그먼트는 원래 색, 컬링하는 프래그먼트는 주황색으로 표시하며 이어서 EDP와 UDP의 h = 1 레이어를 보여 줍니다. 위는 San Miguel, 아래는 Bistro입니다. 패널 제목의 비율은 이 시점에서 재구현으로 측정한 값이며 논문의 결과가 아닙니다. 재구현(2026)이며 논문 실험에 쓰인 코드가 아닙니다.",
-            "credits": [
-              "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a> 제공; <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a> 라이선스입니다.",
-              "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a> 라이선스입니다."
-            ],
+            "caption": "전체 깊이 필링(BDP)의 숨은 레이어 h = 1입니다. EDP가 유지하는 프래그먼트는 원래 색, 컬링하는 프래그먼트는 주황색으로 표시하며 이어서 EDP와 UDP의 h = 1 레이어를 보여 줍니다. 위는 San Miguel, 아래는 Bistro입니다. 패널 제목의 비율은 이 시점에서 재구현으로 측정한 값이며 논문의 결과가 아닙니다.",
             "zoom": 1560
           }
         },
@@ -183,13 +174,27 @@
                 "alt": "San Miguel과 Bistro에서 새 시점을 직접 렌더링한 영상과 같은 시점을 단일 레이어, 전체 깊이 필링 및 효과적 깊이 필링 프래그먼트로 워핑한 영상입니다."
               }
             ],
-            "caption": "새 시점 범위의 경계에서 직접 렌더링한 참조 영상과 단일 레이어, 전체 깊이 필링(BDP), EDP 프래그먼트로 워핑한 영상입니다. 마젠타는 구멍을 나타내며 삽입 영상은 사각형 영역을 확대한 것입니다. 구멍 비율은 이 시점에서 재구현으로 측정한 값이며 논문의 결과가 아닙니다. 재구현(2026)이며 논문 실험에 쓰인 코드가 아닙니다.",
-            "credits": [
-              "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a> 제공; <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a> 라이선스입니다.",
-              "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a> 라이선스입니다."
-            ],
+            "caption": "새 시점 범위의 경계에서 직접 렌더링한 참조 영상과 단일 레이어, 전체 깊이 필링(BDP), EDP 프래그먼트로 워핑한 영상입니다. 마젠타는 구멍을 나타내며 삽입 영상은 사각형 영역을 확대한 것입니다. 구멍 비율은 이 시점에서 재구현으로 측정한 값이며 논문의 결과가 아닙니다.",
             "zoom": 1560
           }
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "id": "credits",
+      "title": "장면 모델 출처",
+      "items": [
+        {
+          "type": "note",
+          "text": "티저 그림과 두 결과 그림에 이 장면을 사용했습니다."
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a> 제공; <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a> 라이선스입니다.",
+            "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a> 라이선스입니다."
+          ]
         }
       ]
     },

@@ -113,13 +113,18 @@ test('both generated routes show a pending notice and request the demo only near
     '이 위치까지 스크롤하면 인터랙티브 데모를 불러옵니다.',
   ]
   for (const [index, { html }] of pages.entries()) {
+    const mountTag = html.match(/<div id="demo-root"[^>]*>/)?.[0]
+    assert.ok(mountTag)
+    const dataset = Object.fromEntries([...mountTag.matchAll(/ data-(src|pending)="([^"]*)"/g)]
+      .map(([, key, value]) => [key, value]))
+    assert.deepEqual(dataset, { src: '/pvhv/assets/js/demo.js', pending: notices[index] })
     const source = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-      .map(([, script]) => script).find(script => script.includes('"id":"demo-root"'))
+      .map(([, script]) => script).find(script => script.includes('getElementById("demo-root")'))
     assert.ok(source, 'Missing the demo viewport loader')
     assert.doesNotMatch(html, /<script\b[^>]*src="\/pvhv\/assets\/js\/demo\.js"/)
 
     const notice = { textContent: 'Static fallback' }
-    const mount = { querySelector: () => notice }
+    const mount = { dataset, querySelector: () => notice }
     const scripts = []
     const document = {
       getElementById(id) {
@@ -169,14 +174,7 @@ test('the method figures have a larger row gap below the desktop breakpoint', ()
   }
 })
 
-test('only overview and results caption credits have smaller type and spacing', () => {
-  for (const { css } of pages) {
-    for (const section of ['overview', 'results']) {
-      const rule = ruleFor(css, `#${section} figcaption > p ~ p`)
-      assert.equal(value(rule, 'font-size'), '0.75rem')
-      assert.equal(value(rule, 'line-height'), '1.45')
-      assert.equal(value(rule, 'margin-block-start'), 'var(--spacing-1)')
-      assert.equal(value(rule, 'color'), undefined)
-    }
-  }
+test('theme controls name the pressed state in both languages', () => {
+  assert.match(pages[0].html, /<button[^>]*data-pk="theme-toggle"[^>]*aria-pressed="false">Dark theme<\/button>/)
+  assert.match(pages[1].html, /<button[^>]*data-pk="theme-toggle"[^>]*aria-pressed="false">다크 테마<\/button>/)
 })

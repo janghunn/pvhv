@@ -8,13 +8,6 @@
   },
   {
     "lang": "ko",
-    "record": "overview/figure[1]",
-    "kind": "missing",
-    "text": "재구현(2026)이며,",
-    "reason": "korean-writing C-11"
-  },
-  {
-    "lang": "ko",
     "record": "abstract",
     "kind": "missing",
     "text": "줄이고,",
@@ -67,20 +60,6 @@
     "record": "results/figure[1]",
     "kind": "missing",
     "text": "표시하며,",
-    "reason": "korean-writing C-11"
-  },
-  {
-    "lang": "ko",
-    "record": "results/figure[1]",
-    "kind": "missing",
-    "text": "재구현(2026)이며,",
-    "reason": "korean-writing C-11"
-  },
-  {
-    "lang": "ko",
-    "record": "results/figure[2]",
-    "kind": "missing",
-    "text": "재구현(2026)이며,",
     "reason": "korean-writing C-11"
   },
   {
@@ -199,13 +178,6 @@
     "lang": "en",
     "record": "top",
     "reason": "The venue link precedes the title in the kit hero"
-  },
-  {
-    "kind": "added",
-    "text": "어두운 테마",
-    "lang": "ko",
-    "record": "header",
-    "reason": "The kit theme toggle displays a text label"
   },
   {
     "kind": "link-missing",
@@ -454,6 +426,509 @@
     "label": "다크 테마로 전환",
     "lang": "ko",
     "record": "header",
-    "reason": "The kit theme toggle takes its accessible name from its visible text and exposes its state with aria-pressed"
+    "reason": "The kit uses the visible state name 다크 테마 and exposes selection with aria-pressed"
+  },
+  {
+    "kind": "missing",
+    "text": "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see the captions and the repository README.",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see Scene credits and the repository README.",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/#credits",
+    "label": "Scene credits",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping.",
+    "lang": "en",
+    "record": "top",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "The caption disclaimer repeats the hero notice"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping.",
+    "lang": "en",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "section",
+    "label": "Takeaway",
+    "lang": "en",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "added",
+    "text": "The interactive demo loads when you scroll here.",
+    "state": "rendered",
+    "lang": "en",
+    "record": "demo",
+    "reason": "The visible-load demo displays its waiting notice before mounting"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "added",
+    "text": "Scene credits",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "The teaser and both Results figures use these scenes.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "다크 테마",
+    "lang": "ko",
+    "record": "header",
+    "reason": "The pressed-state toggle uses the published Korean term for dark theme"
+  },
+  {
+    "kind": "missing",
+    "text": "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. 캡션과 저장소 README를 참고하세요.",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. 장면 모델 출처와 저장소 README를 참고하세요.",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#credits",
+    "label": "장면 모델 출처",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다.",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "The caption disclaimer repeats the hero notice"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다.",
+    "lang": "ko",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "section",
+    "label": "요약",
+    "lang": "ko",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "added",
+    "text": "이 위치까지 스크롤하면 인터랙티브 데모를 불러옵니다.",
+    "state": "rendered",
+    "lang": "ko",
+    "record": "demo",
+    "reason": "The visible-load demo displays its waiting notice before mounting"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "added",
+    "text": "장면 모델 출처",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "티저 그림과 두 결과 그림에 이 장면을 사용했습니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
   }
 ]

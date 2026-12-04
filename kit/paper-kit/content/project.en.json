@@ -2,6 +2,10 @@
   "brand": "PVHV",
   "heroLabel": "Title, authors and resources",
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
+  "takeaway": {
+    "id": "takeaway",
+    "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping."
+  },
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",
   "venue": "ACM Transactions on Graphics 42(4), Article 86, August 2023 (SIGGRAPH 2023)",
   "venueHref": "https://doi.org/10.1145/3592108",
@@ -35,7 +39,7 @@
   "notice": "Code, figures and demo on this page: independent 2026 re-implementation — <a href=\"#reimplementation\">details</a>.",
   "footer": [
     "Abstract and bibliographic data from the paper: J. Kim and S. Lee, ACM Trans. Graphics 42(4), 2023, doi:10.1145/3592108.",
-    "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see the captions and the repository README."
+    "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see <a href=\"#credits\">Scene credits</a> and the repository README."
   ],
   "bibtex": "@article{kim2023pvhv,\nauthor = {Kim, Janghun and Lee, Sungkil},\ntitle = {Potentially Visible Hidden-Volume Rendering for Multi-View Warping},\nyear = {2023},\nissue_date = {August 2023},\npublisher = {Association for Computing Machinery},\naddress = {New York, NY, USA},\nvolume = {42},\nnumber = {4},\nissn = {0730-0301},\nurl = {https://doi.org/10.1145/3592108},\ndoi = {10.1145/3592108},\nabstract = {This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping. PVHVs are 3D volumes that are occluded at a known source view, but potentially visible at novel views. Given a bound of novel views, we define PVHVs using the edges of foreground fragments from the known view and the bound of novel views. PVHVs can be used to batch-test the visibilities of source fragments without iterating individual novel views in multi-fragment rendering, and thereby, cull redundant fragments prior to warping. We realize the model of PVHVs in Depth Peeling (DP). Our Effective Depth Peeling (EDP) can reduce the number of completely hidden fragments, capture important fragments early, and reduce warping cost. We demonstrate the benefit of our PVHVs and EDP in terms of memory, quality, and performance in multi-view warping.},\njournal = {ACM Trans. Graph.},\nmonth = jul,\narticleno = {86},\nnumpages = {11},\nkeywords = {potentially visible hidden volume, visibility, multi-fragment rendering, depth peeling, view warping}\n}\n",
   "sections": [
@@ -53,18 +57,9 @@
             "alt": "The San Miguel courtyard rendered in Blender Cycles; right of a slanted seam, the first hidden layer behind the same pixels, coloured by whether the PVHV test keeps or culls each fragment."
           }
         ],
-        "caption": "Left: the San Miguel courtyard path-traced in Blender Cycles 5.2.2 from the source camera of our re-implementation. Right of the seam: the first hidden layer (h = 1) behind the same pixels, computed by the re-implementation's PVHV test: fragments it keeps are shown in their own colour, fragments it culls in dark orange-brown, and pixels with no hidden surface in dark slate. Re-implementation (2026), not the code used for the paper's experiments.",
-        "credits": [
-          "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a>; licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>."
-        ],
+        "caption": "Left: the San Miguel courtyard path-traced in Blender Cycles 5.2.2 from the source camera of our re-implementation. Right of the seam: the first hidden layer (h = 1) behind the same pixels, computed by the re-implementation's PVHV test: fragments it keeps are shown in their own colour, fragments it culls in dark orange-brown, and pixels with no hidden surface in dark slate.",
         "zoom": 960
       }
-    },
-    {
-      "kind": "band",
-      "id": "takeaway",
-      "label": "Takeaway",
-      "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping."
     },
     {
       "kind": "abstract",
@@ -159,11 +154,7 @@
                 "alt": "Source fragments marked as kept or culled by potentially visible hidden volumes."
               }
             ],
-            "caption": "Hidden layer h = 1 of full depth peeling (BDP): fragments EDP keeps in their own colour, fragments it culls tinted orange; then the EDP and UDP layers h = 1. San Miguel (top) and Bistro (bottom). Panel titles give fractions measured by the re-implementation for this view, not results from the paper. Re-implementation (2026), not the code used for the paper's experiments.",
-            "credits": [
-              "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a>; licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>.",
-              "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>; via Morgan McGuire's Computer Graphics Archive; licensed <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
-            ],
+            "caption": "Hidden layer h = 1 of full depth peeling (BDP): fragments EDP keeps in their own colour, fragments it culls tinted orange; then the EDP and UDP layers h = 1. San Miguel (top) and Bistro (bottom). Panel titles give fractions measured by the re-implementation for this view, not results from the paper.",
             "zoom": 1560
           }
         },
@@ -178,13 +169,27 @@
                 "alt": "For San Miguel and Bistro, a direct render of a novel view next to the same view warped from a single layer, from full depth peeling and from Effective Depth Peeling fragments."
               }
             ],
-            "caption": "A novel view on the bound: direct render (reference) and warps from a single layer, full depth peeling (BDP) and EDP fragments; magenta marks holes, the inset enlarges the boxed region. Hole fractions are measured by the re-implementation for this view, not results from the paper. Re-implementation (2026), not the code used for the paper's experiments.",
-            "credits": [
-              "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a>; licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>.",
-              "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>; via Morgan McGuire's Computer Graphics Archive; licensed <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
-            ],
+            "caption": "A novel view on the bound: direct render (reference) and warps from a single layer, full depth peeling (BDP) and EDP fragments; magenta marks holes, the inset enlarges the boxed region. Hole fractions are measured by the re-implementation for this view, not results from the paper.",
             "zoom": 1560
           }
+        }
+      ]
+    },
+    {
+      "kind": "section",
+      "id": "credits",
+      "title": "Scene credits",
+      "items": [
+        {
+          "type": "note",
+          "text": "The teaser and both Results figures use these scenes."
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from <a href=\"https://casual-effects.com/data/\">Morgan McGuire's Computer Graphics Archive</a>; licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\">CC BY 3.0</a>.",
+            "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the <a href=\"https://developer.nvidia.com/orca/amazon-lumberyard-bistro\">NVIDIA ORCA collection</a>; via Morgan McGuire's Computer Graphics Archive; licensed <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>."
+          ]
         }
       ]
     },
