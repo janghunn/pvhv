@@ -18,8 +18,7 @@ const Body = zoom === undefined ? 'div' : 'pk-zoom'
           <img class="w-full rounded-card" src={withBase(src)}
             srcset={large && `${withBase(src)} 1x, ${withBase(large)} 2x`}
             {width} {height} {alt} decoding="async"
-            fetchpriority={first && index === 0 ? 'high' : undefined}
-            loading={first && index === 0 ? undefined : 'lazy'} />
+            fetchpriority={first && index === 0 ? 'high' : undefined} />
           {(title || caption) && <p class="pk-paper-rich text-sm text-text-muted">
             {title && <strong class="block"><Rich value={title} /></strong>}
             {caption && <Rich value={caption} />}

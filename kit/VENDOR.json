@@ -1,6 +1,6 @@
 {
   "studio": "web-style-studio",
-  "commit": "b8ea7f7ddc50b9c4582c4af52d0c515be1a078c3",
+  "commit": "21aeecc913c9c32c14ea99b42eb42bd32cce0046",
   "files": {
     "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
     "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
@@ -32,7 +32,7 @@
     "paper-kit/src/components/SyncedVideos.astro": "e9516700f40e7a58b09311025132c6030c6e922039aa99379c4c47529e79f9c9",
     "paper-kit/src/components/TldrBand.astro": "c2d93f0821d665bfa8e50da9969d4e579d258a3819d36b95c126bf3250a22122",
     "paper-kit/src/components/cv/CvPage.astro": "71abfb06899f6b4853b964872a6aed26138ffd3a9c8d2a40c0318db43e12e426",
-    "paper-kit/src/components/project/PaperFigure.astro": "a40eb555da159f4428442ce7c3ab7c1b8b7c928dea59dcec2aa5150ef954232e",
+    "paper-kit/src/components/project/PaperFigure.astro": "0c56734ec8cd3539efa5c3b67e2d7a2c1317f0ac7899121f7c111db95a074e19",
     "paper-kit/src/components/project/PaperHero.astro": "b082088c94095008aaf655f86f6366ddc3d2c1f7705fe39c98347c8f486be15a",
     "paper-kit/src/components/project/PaperPage.astro": "3763b6a8c752314da6707d0d3b2e5aee99b135183cc32842c60d90da0e1577d0",
     "paper-kit/src/components/project/Rich.astro": "2a7054bd318b88644a748ccfb03db7455a7500738503b85f52886fcb85b4c0ec",
