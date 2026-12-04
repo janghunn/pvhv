@@ -304,13 +304,15 @@ export function loopback(url) {
   }
 }
 
-async function withChrome(chrome, signal, execute, graphics) {
+export async function withChrome(chrome, signal, execute, graphics) {
   const profile = await temporaryDirectory('pvhv-chrome-')
   let child, closed, socket
   try {
     child = spawn(chrome, [
       '--headless=new', ...graphics, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
       '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+      // CPU rasterization prevents a headless Chrome crash during full-page capture of the decoded result images.
+      '--disable-gpu-rasterization',
       '--disable-extensions', '--disable-background-networking', '--disable-component-update',
       '--disable-sync', '--disable-features=Translate,OptimizationHints,MediaRouter', 'about:blank',
     ], { stdio: ['ignore', 'ignore', 'pipe'] })
@@ -354,7 +356,7 @@ async function withChrome(chrome, signal, execute, graphics) {
   }
 }
 
-async function withPages(cdp, audit) {
+export async function withPages(cdp, audit) {
   const { browserContextId } = await cdp.send('Target.createBrowserContext')
   const listeners = []
   const problems = []
@@ -414,12 +416,22 @@ async function withPages(cdp, audit) {
     return { send, evaluate, waitAt, navigate, signal: cdp.signal }
   }
 
+  let auditFailed = false
   try {
     await audit(open)
     if (problems.length) throw new Error(problems.join('\n'))
+  } catch (error) {
+    auditFailed = true
+    throw error
   } finally {
     for (const listener of listeners) cdp.listeners.delete(listener)
-    if (!cdp.signal.aborted) await cdp.send('Target.disposeBrowserContext', { browserContextId })
+    if (!cdp.signal.aborted) {
+      try {
+        await cdp.send('Target.disposeBrowserContext', { browserContextId })
+      } catch (error) {
+        if (!auditFailed) throw error
+      }
+    }
   }
 }
 
@@ -444,13 +456,101 @@ export function verifyPng(png, width, height) {
   }
 }
 
-async function capture(page, width, file) {
+async function verifyResultImages(png, boxes) {
+  requireState(boxes.length === 2, 'Results screenshot image count', boxes.length)
+  const { default: sharp } = await import('sharp')
+  const { data, info: { width, height, channels } } = await sharp(png).removeAlpha().raw()
+    .toBuffer({ resolveWithObject: true })
+  for (const [index, box] of boxes.entries()) {
+    // Check the middle half of each axis to exclude rounded corners.
+    const left = Math.ceil(box.left + box.width / 4)
+    const right = Math.floor(box.left + box.width * 3 / 4)
+    const top = Math.ceil(box.top + box.height / 4)
+    const bottom = Math.floor(box.top + box.height * 3 / 4)
+    requireState(left >= 0 && top >= 0 && left < right && top < bottom && right <= width && bottom <= height,
+      `Results image ${index + 1} screenshot bounds`, box)
+
+    const sample = data.readUIntBE((top * width + left) * channels, channels)
+    let uniform = true
+    for (let y = top; uniform && y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        if (data.readUIntBE((y * width + x) * channels, channels) !== sample) {
+          uniform = false
+          break
+        }
+      }
+    }
+    if (uniform) throw new Error(`Results image ${index + 1} is uniform in the screenshot`)
+  }
+}
+
+async function stitchTiles(tiles, width, height) {
+  const { default: sharp } = await import('sharp')
+  return sharp({ create: { width, height, channels: 3, background: '#fff' } })
+    .composite(tiles).png().toBuffer()
+}
+
+export async function capture(page, width, file) {
+  const viewportHeight = await page.evaluate(() => {
+    for (const element of document.querySelectorAll('*')) {
+      const { position } = getComputedStyle(element)
+      if ((position === 'fixed' || position === 'sticky') && !element.matches('.sr-only:not(:focus)') &&
+          element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+        const selector = element.id ? '#' + CSS.escape(element.id) :
+          element.localName + [...element.classList].map(name => '.' + CSS.escape(name)).join('')
+        throw new Error(`Cannot capture tiles with a visible ${position} element ${selector}`)
+      }
+    }
+    return innerHeight
+  })
   const { cssContentSize } = await page.send('Page.getLayoutMetrics')
   const height = Math.ceil(cssContentSize.height)
-  const { data } = await page.send('Page.captureScreenshot', {
-    format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 },
-  })
-  await writeFile(file, Buffer.from(data, 'base64'), { flag: 'wx' })
+  requireState(Number.isSafeInteger(height) && height > 0 && Number.isSafeInteger(viewportHeight) && viewportHeight > 0,
+    'Screenshot dimensions', { height, viewportHeight })
+
+  const tiles = []
+  let tilesCaptured = false
+  try {
+    for (let top = 0; top < height; top += viewportHeight) {
+      const scrollY = await page.evaluate(async top => {
+        scrollTo({ left: 0, top, behavior: 'instant' })
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const visible = [...document.images].filter(image => {
+          const rect = image.getBoundingClientRect()
+          return rect.width > 0 && rect.height > 0 && rect.left < innerWidth && rect.right > 0 &&
+            rect.top < innerHeight && rect.bottom > 0
+        })
+        await Promise.all(visible.map(image => image.decode()))
+        return window.scrollY
+      }, top)
+      const tileHeight = Math.min(viewportHeight, height - top)
+      // The last scroll may clamp. Clip in document coordinates to keep only the remaining rows.
+      requireState(Math.floor(scrollY) <= top && top + tileHeight <= Math.ceil(scrollY + viewportHeight),
+        'Screenshot tile outside viewport', { top, tileHeight, scrollY, viewportHeight })
+      const { data } = await page.send('Page.captureScreenshot', {
+        format: 'png', clip: { x: 0, y: top, width, height: tileHeight, scale: 1 },
+      })
+      const input = Buffer.from(data, 'base64')
+      verifyPng(input, width, tileHeight)
+      tiles.push({ input, left: 0, top })
+    }
+    tilesCaptured = true
+  } finally {
+    try {
+      await page.evaluate(() => scrollTo({ left: 0, top: 0, behavior: 'instant' }))
+    } catch (error) {
+      if (tilesCaptured) throw error
+    }
+  }
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll('#results img')].map(image => {
+      const { left, top, width, height } = image.getBoundingClientRect()
+      return { left, top, width, height }
+    }))
+  const png = await stitchTiles(tiles, width, height)
+  verifyPng(png, width, height)
+  await verifyResultImages(png, boxes)
+  await writeFile(file, png, { flag: 'wx' })
   return height
 }
 
@@ -634,7 +734,6 @@ async function runChecks(cdp, origin, shots, version, records, commit) {
             lang, scheme, width, file, records[lang], lang === 'en' && scheme === 'light' && width === 1440)
           if (file) {
             const bytes = await readFile(file)
-            verifyPng(bytes, width, height)
             files.push({ name, width, height, sha256: createHash('sha256').update(bytes).digest('hex') })
           }
         })

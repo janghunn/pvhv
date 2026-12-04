@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
 import {
-  loopback, outputArgument, renderedProblems, reserveOutputDirectory, temporaryDirectory, withEvidenceDirectory,
+  capture, loopback, outputArgument, renderedProblems, reserveOutputDirectory, temporaryDirectory,
+  withChrome, withEvidenceDirectory, withPages,
 } from '../tools/browser_check.mjs'
 import { compare, readRun } from '../tools/lighthouse.mjs'
 import { staticResponse } from '../tools/serve.mjs'
@@ -129,6 +130,245 @@ test('an unsuccessful evidence run removes its partial files and can retry the s
   await withEvidenceDirectory(folder, () => writeFile(file, 'complete'))
   await assert.rejects(withEvidenceDirectory(folder, () => assert.fail('ran without reservation')), { code: 'EEXIST' })
   assert.equal(await readFile(file, 'utf8'), 'complete')
+})
+
+test('Chrome launch disables GPU rasterization and retains SwiftShader', async t => {
+  const folder = await temporaryDirectory('pvhv-chrome-args-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const chrome = join(folder, 'chrome')
+  await writeFile(chrome, '#!/bin/sh\nprintf "%s\\n" "$@" >&2\nexit 1\n', { mode: 0o700 })
+  await assert.rejects(withChrome(chrome, new AbortController().signal, () => assert.fail('opened DevTools'),
+    ['--use-angle=swiftshader']), error => {
+    assert.match(error.message, /^Chrome exited before DevTools started:/)
+    assert.match(error.message, /^--disable-gpu-rasterization$/m)
+    assert.match(error.message, /^--use-angle=swiftshader$/m)
+    return true
+  })
+})
+
+test('browser cleanup preserves the audit error and surfaces a cleanup-only failure', async () => {
+  const auditError = new Error('Chrome DevTools disconnected')
+  const cleanupError = new Error('DevTools timed out: Target.disposeBrowserContext')
+  const calls = []
+  const cdp = {
+    signal: new AbortController().signal,
+    listeners: new Set(),
+    async send(method, params) {
+      calls.push([method, params])
+      if (method === 'Target.createBrowserContext') return { browserContextId: 'test-context' }
+      assert.equal(method, 'Target.disposeBrowserContext')
+      throw cleanupError
+    },
+  }
+  await assert.rejects(withPages(cdp, () => { throw auditError }), error => error === auditError)
+  await assert.rejects(withPages(cdp, () => {}), error => error === cleanupError)
+  assert.deepEqual(calls, Array.from({ length: 2 }, () => [
+    ['Target.createBrowserContext', undefined],
+    ['Target.disposeBrowserContext', { browserContextId: 'test-context' }],
+  ]).flat())
+})
+
+const captureWidth = 8
+const captureHeight = 11
+const tileHeight = 4
+
+function capturePage(png, {
+  decodeError, results = [1, 2], positioned = [], height = captureHeight, viewport = tileHeight,
+  captureError, restoreError, scrollLimit = Infinity,
+} = {}) {
+  let y = tileHeight
+  let frames = 0
+  let captures = 0
+  const events = []
+  const location = Object.freeze({ hash: '#results' })
+  const rect = index => {
+    const start = index * tileHeight
+    const end = start < height ? Math.min(start + tileHeight, height) : start + tileHeight
+    return { left: 1, right: 7, top: start - y, bottom: end - y, width: 6, height: end - start }
+  }
+  const images = ['teaser', 'first result', 'second result'].map((name, index) => ({
+    getBoundingClientRect: () => rect(index),
+    async decode() {
+      events.push(['decode', name, y, frames])
+      if (index === 1 && decodeError) throw decodeError
+    },
+  }))
+  const document = {
+    documentElement: { scrollHeight: height },
+    images,
+    querySelectorAll(selector) {
+      if (selector === '*') return positioned.map(element => ({
+        id: '', classList: [], localName: 'div', ...element,
+        checkVisibility: () => element.visible !== false,
+        matches: () => element.screenReaderOnly === true,
+      }))
+      assert.equal(selector, '#results img')
+      return results.map(index => ({ getBoundingClientRect: () => rect(index) }))
+    },
+  }
+  const page = {
+    evaluate(fn, ...args) {
+      return vm.runInNewContext(`(${fn.toString()})(...args)`, {
+        args, CSS: { escape: name => name }, getComputedStyle: element => ({ position: element.position }),
+        document, location, innerHeight: viewport, innerWidth: captureWidth,
+        window: { get scrollY() { return y } },
+        get scrollY() { return y },
+        scrollTo({ top, left, behavior }) {
+          assert.equal(behavior, 'instant')
+          assert.equal(left, 0)
+          if (restoreError && top === 0 && captures) throw restoreError
+          y = Math.min(top, Math.max(0, height - viewport), scrollLimit)
+          frames = 0
+          events.push(['scroll', top, y])
+        },
+        requestAnimationFrame(callback) {
+          frames++
+          queueMicrotask(callback)
+        },
+      })
+    },
+    async send(method, params) {
+      if (method === 'Page.getLayoutMetrics') return { cssContentSize: { height } }
+      assert.equal(method, 'Page.captureScreenshot')
+      events.push(['capture', y, location.hash, params.clip.y, params.clip.height, params.captureBeyondViewport])
+      captures++
+      if (params.captureBeyondViewport) return { data: png.toString('base64') }
+      const { x, y: top, height: length, width } = params.clip
+      assert.ok(top >= y && top + length <= y + viewport, 'tile must fit inside the current viewport')
+      if (captureError && top > 0) throw captureError
+      const { default: sharp } = await import('sharp')
+      const bytes = await sharp(png).extract({ left: x, top, width: captureWidth, height: length }).png().toBuffer()
+      assert.ok(width <= captureWidth)
+      return { data: bytes.toString('base64') }
+    },
+  }
+  return { page, events }
+}
+
+async function resultPng(painted, height = captureHeight) {
+  const { default: sharp } = await import('sharp')
+  const pixels = Buffer.alloc(captureWidth * height * 3, 255)
+  for (let y = 0; y < height; y++) pixels[y * captureWidth * 3] = y
+  for (const [x, y] of [[1, 4], [1, 8], ...painted.map(row => [4, row])]) {
+    pixels.set([30, 90, 150], 3 * (y * captureWidth + x))
+  }
+  return sharp(pixels, { raw: { width: captureWidth, height, channels: 3 } }).png().toBuffer()
+}
+
+test('tiled capture decodes each viewport, crops the last tile, and preserves all document rows', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-sweep-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const png = await resultPng([6, 9])
+  const { page, events } = capturePage(png, { positioned: [
+    { position: 'fixed', visible: false },
+    { position: 'fixed', screenReaderOnly: true },
+  ] })
+  const file = join(folder, 'capture.png')
+  assert.equal(await capture(page, captureWidth, file), captureHeight)
+  assert.deepEqual(events, [
+    ['scroll', 0, 0], ['decode', 'teaser', 0, 2], ['capture', 0, '#results', 0, 4, undefined],
+    ['scroll', 4, 4], ['decode', 'first result', 4, 2], ['capture', 4, '#results', 4, 4, undefined],
+    ['scroll', 8, 7], ['decode', 'first result', 7, 2], ['decode', 'second result', 7, 2],
+    ['capture', 7, '#results', 8, 3, undefined], ['scroll', 0, 0],
+  ])
+  const { default: sharp } = await import('sharp')
+  const raw = input => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  assert.deepEqual(await raw(file), await raw(png))
+})
+
+test('tiled capture uses one clipped tile for a short page and no extra tile for an exact fit', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-tile-count-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  for (const [height, viewport, lengths] of [[11, 12, [11]], [12, 4, [4, 4, 4]]]) {
+    const { page, events } = capturePage(await resultPng([6, 9], height), { height, viewport })
+    assert.equal(await capture(page, captureWidth, join(folder, height + '.png')), height)
+    assert.deepEqual(events.filter(event => event[0] === 'capture').map(event => event[4]), lengths)
+  }
+})
+
+test('tiled capture rejects visible fixed or sticky elements by selector before capturing', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-positioned-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const png = await resultPng([6, 9])
+  const file = join(folder, 'positioned.png')
+  for (const [element, error] of [
+    [{ id: 'toolbar', position: 'fixed' }, /fixed element #toolbar/],
+    [{ localName: 'header', classList: ['floating'], position: 'sticky' }, /sticky element header\.floating/],
+  ]) {
+    const { page, events } = capturePage(png, { positioned: [element] })
+    await assert.rejects(capture(page, captureWidth, file), error)
+    assert.deepEqual(events, [])
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+  }
+})
+
+test('full-page capture rejects uniform interiors for either results image before writing the PNG', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-uniform-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  for (const [painted, blank] of [[6, 2], [9, 1]]) {
+    const { page } = capturePage(await resultPng([painted]))
+    const file = join(folder, 'blank-' + blank + '.png')
+    await assert.rejects(capture(page, captureWidth, file), new RegExp(`Results image ${blank} is uniform`))
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+  }
+})
+
+test('full-page capture restores the scroll position and writes no PNG when decoding fails', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-undecodable-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const error = new Error('image decode failed')
+  const { page, events } = capturePage(await resultPng([6, 9]), { decodeError: error })
+  const file = join(folder, 'undecodable.png')
+  await assert.rejects(capture(page, captureWidth, file), candidate => candidate === error)
+  assert.deepEqual(events.at(-1), ['scroll', 0, 0])
+  await assert.rejects(readFile(file), { code: 'ENOENT' })
+})
+
+test('a tile failure leaves no PNG and keeps its error if scroll restoration also fails', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-interrupted-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const captureError = new Error('Chrome DevTools disconnected')
+  const restoreError = new Error('DevTools timed out: Runtime.evaluate')
+  const png = await resultPng([6, 9])
+  const file = join(folder, 'interrupted.png')
+  for (const error of [captureError, undefined]) {
+    const { page } = capturePage(png, { captureError: error, restoreError })
+    await assert.rejects(capture(page, captureWidth, file), observed => observed === (error ?? restoreError))
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+  }
+  const { page } = capturePage(png)
+  assert.equal(await capture(page, captureWidth, file), captureHeight)
+})
+
+test('tiled capture rejects an invalid viewport or a tile outside the actual scroll position', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-viewport-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const png = await resultPng([6, 9])
+  const file = join(folder, 'invalid-viewport.png')
+  for (const [options, error] of [
+    [{ viewport: 0 }, /Screenshot dimensions/],
+    [{ scrollLimit: 0 }, /Screenshot tile outside viewport/],
+  ]) {
+    const { page } = capturePage(png, options)
+    await assert.rejects(capture(page, captureWidth, file), error)
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+  }
+})
+
+test('full-page capture rejects a missing image, out-of-bounds image, or incorrectly sized PNG', async t => {
+  const folder = await temporaryDirectory('pvhv-capture-bounds-')
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const file = join(folder, 'invalid.png')
+  const png = await resultPng([6, 9])
+  for (const [results, width, error] of [
+    [[1], captureWidth, /Results screenshot image count/],
+    [[1, 3], captureWidth, /Results image 2 screenshot bounds/],
+    [[1, 2], captureWidth - 1, /Screenshot did not capture the full page at the expected resolution/],
+  ]) {
+    const { page } = capturePage(png, { results })
+    await assert.rejects(capture(page, width, file), error)
+    await assert.rejects(readFile(file), { code: 'ENOENT' })
+  }
 })
 
 test('Lighthouse requires expected final URL, finite scores and no runtime error', () => {
