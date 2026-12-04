@@ -1,0 +1,35 @@
+:root {
+  --color-accent: #356d1c;
+  --color-accent-text: #356d1c;
+  --color-border-selected: #356d1c;
+  --color-focus: #356d1c;
+  --color-accent-hover: #285215;
+  --color-on-accent: #ffffff;
+  --color-accent-subtle: #e3ebdf;
+
+  --ink: var(--color-text);
+  --surface: var(--color-surface);
+  --bg: var(--color-bg);
+  --line: var(--color-border);
+  --control: var(--color-text-muted);
+  --muted: var(--color-text-muted);
+  --accent: var(--color-accent-text);
+  --focus: var(--color-focus);
+  --r-s: var(--radius-md);
+}
+
+[data-theme="dark"] {
+  --color-accent: #83bc66;
+  --color-accent-text: #83bc66;
+  --color-border-selected: #83bc66;
+  --color-focus: #83bc66;
+  --color-accent-hover: #b9e69f;
+  --color-on-accent: #171c11;
+  --color-accent-subtle: #293020;
+}
+
+#demo-root .pk-mount-fallback {
+  border-style: dashed;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}

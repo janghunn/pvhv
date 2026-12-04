@@ -1,0 +1,70 @@
+{
+  "site": "PVHV",
+  "home": "PVHV home",
+  "navigation": "Sections",
+  "skip": "Skip to content",
+  "theme": "Dark theme",
+  "fontNotice": "이 페이지에는 에스코어가 제공한 에스코어 드림 폰트가 적용되어 있습니다.",
+  "fontLicences": "Font licences",
+  "project": "Project demo",
+  "cv": "CV demo",
+  "projectSummary": "A fictional paper on Gaussian splats, with image comparisons, charts, and a 3D scene.",
+  "cvSummary": "A fictional researcher’s profile, publications, and academic activity.",
+  "sections": {
+    "method": "Method",
+    "results": "Results",
+    "videos": "Videos",
+    "viewer": "3D viewer",
+    "bibtex": "BibTeX",
+    "news": "News",
+    "publications": "Publications",
+    "education": "Education",
+    "experience": "Experience",
+    "awards": "Awards",
+    "service": "Service"
+  },
+  "compare": {
+    "label": "Image comparison",
+    "ours": "Ours",
+    "baseline": "Baseline"
+  },
+  "video": {
+    "play": "Play",
+    "pause": "Pause",
+    "scrub": "Video position",
+    "failed": "Both videos paused because one could not play. Press Play to retry.",
+    "reduced": "Both videos paused when reduced motion was enabled."
+  },
+  "chart": {
+    "metrics": "Metrics",
+    "methods": "Highlight a method",
+    "method": "Method",
+    "higher": "Higher is better",
+    "lower": "Lower is better",
+    "table": "Results data",
+    "showTable": "Show table"
+  },
+  "copy": {
+    "label": "Copy BibTeX",
+    "copied": "Copied to clipboard",
+    "failed": "Copy failed. Select and copy the entry."
+  },
+  "viewer": {
+    "label": "Web-viewer render, not a paper result",
+    "description": "Downloads the Spark viewer and the {size} KB scene.",
+    "load": "Load 3D viewer",
+    "loading": "Loading… {percent}%",
+    "loaded": "Loaded {count} splats",
+    "fallback": "WebGL2 is unavailable. The still image shows the same scene.",
+    "failed": "The 3D viewer could not load. You can retry or view the still image.",
+    "retry": "Retry",
+    "reset": "Reset view",
+    "canvas": "Interactive pavilion model",
+    "instructions": "Drag or use the arrow keys to orbit. Scroll or press + or − to zoom. Press Home to reset."
+  },
+  "zoom": {
+    "zoom": "Zoom to read labels",
+    "fit": "Fit image to width",
+    "region": "Enlarged image, scroll sideways"
+  }
+}

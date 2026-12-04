@@ -21,7 +21,8 @@ The paper is by Janghun Kim and Sungkil Lee (Sungkyunkwan University, Suwon, Sou
 | [figures/](figures/README.md) | Re-implementation results and their model credits |
 | [blender/](blender/README.md) | Cycles source-view render and hidden-layer teaser composition |
 | [demo/](demo/README.md) | WebGL2 scene exporter, harness and cross-checks |
-| [docs/](docs/index.html) | Static project page and shipped demo assets |
+| [docs/](docs/index.html) | Published English and Korean pages, fonts, figures and demo assets |
+| [kit/](kit/) | Vendored paper-kit, bilingual page content, build and checks |
 
 ## Quick start
 
@@ -67,15 +68,63 @@ PVHV_MODELS_CACHE="$PWD/models/cache" python demo/export_scene.py --out docs/ass
 PVHV_MODELS_CACHE="$PWD/models/cache" python demo/export_scene.py --check
 ```
 
-The page uses the Paper & Lamp house style (light and dark themes, English and Korean) with bundled Lato (SIL OFL 1.1) and S-Core Dream fonts; see `docs/assets/fonts/`.
+## Project page
 
-Preview the integrated page locally, then open `http://localhost:8000/`:
+GitHub Pages publishes `docs/` from `main` at `/pvhv/`. The empty `docs/.nojekyll` disables Jekyll so the tracked Astro bundles under `docs/_astro/` are served. The page content, kit source and checks live in `kit/`, outside the published tree.
+
+Build with Node 22.19 or newer. A clean clone needs npm registry access to install the locked dependencies.
 
 ```sh
-python3 -m http.server -d docs
+npm ci --prefix kit --include=dev
+node kit/site/build.mjs
 ```
 
-Drag the demo view, or Tab to its canvas and use the arrow keys. WebGL2, floating-point render targets and four draw buffers are required; otherwise an accessible notice is shown. See [demo controls and checks](demo/README.md).
+The build replaces the managed HTML, Astro bundles and fonts. The image and demo trees under `docs/assets/` are maintained by their existing workflows. The site bundles [Geist under the SIL Open Font License](docs/fonts/OFL-Geist.txt) and [S-Core Dream](docs/fonts/LICENSE-S-Core-Dream.txt).
+
+Preview the committed publish set with `node kit/site/tools/serve.mjs --port 18409` and open `http://127.0.0.1:18409/pvhv/` or `http://127.0.0.1:18409/pvhv/ko/`.
+
+Run the checks from the repository root. The publish-set check reads the selected commit's blobs. Use `--rev <commit>` to select a commit other than `HEAD`.
+
+```sh
+node --test kit/site/tests/*.test.mjs
+python3 -B -m unittest discover -s kit/site/tests -p 'test_*.py'
+python3 -B kit/site/checks/content_diff.py
+python3 -B kit/site/checks/publish_set.py
+node kit/site/vendor.mjs check --studio /path/to/web-style-studio
+node kit/site/build.mjs --check
+node --test demo/tests/
+python3 -B demo/payload_size.py
+```
+
+The browser and Lighthouse checks use Chrome or Chromium and loopback servers. Each evidence option takes a new directory outside the published and vendored source trees. Lighthouse reports loopback measurements of the new and published baseline pages in the same run.
+
+```sh
+node kit/site/tools/browser_check.mjs --shots /tmp/pvhv-screenshots
+node kit/site/tools/lighthouse.mjs --out /tmp/pvhv-lighthouse
+```
+
+To refresh the vendored kit, run `node kit/site/vendor.mjs update --studio /path/to/web-style-studio --commit <sha>`, install dependencies with `npm ci --prefix kit --include=dev`, and rebuild. The vendor check always verifies the recorded hashes. Pass `--studio` to compare them to the Studio Git commit.
+
+### Language and template differences
+
+- English is at `/pvhv/` and Korean is at `/pvhv/ko/`. With JavaScript enabled, `?lang=ko` and a saved Korean preference redirect the English route to Korean while keeping the query and fragment. `?lang=en` pins English. A direct visit to the Korean route uses Korean even with a saved English preference. Both routes are readable without JavaScript.
+- The language control links between routes and saves the choice. Switching routes reloads the demo. Language and theme changes apply in the current tab. A valid legacy `ws-theme` migrates when `paper-kit-theme` is unset.
+- The kit hero lists the authors and affiliation separately and moves the venue link above the title. The theme control displays a text label, and the footer displays the current bundled font notice and licence links. Same-page links on the Korean route resolve under `/pvhv/ko/`. The [content-diff entries](kit/site/checks/content-diff-expected.json) account for these changes.
+- The Korean captions and prose remove 14 commas under the Korean writing rule C-11. The affected spans are `레이어이며,` in the teaser alt text, `재구현(2026)이며,` in the teaser and both results captions, `영역이며,`, `한정하며,` and `유지하고,` in the three method panel alts, `유지하지만,` in the third panel caption, `볼륨이며,` in the first method bullet, `표시하며,` in the keep/cull caption, `아니며,` and `있으며,` in the re-implementation paragraphs, and `줄이고,` and `포착하며,` in the Korean abstract.
+- With Jekyll disabled, the former `SLOTS.html` and `assets/demo/ATTRIBUTION.html` routes are retired. The [demo asset credits](docs/assets/demo/ATTRIBUTION.md) ship as Markdown.
+
+### Figures and demo
+
+| Figure | Published media | Aspect |
+| --- | --- | --- |
+| Teaser | `assets/img/teaser.webp` | 16:9 |
+| Method panels | `assets/img/method-pvhv-definition.svg`, `assets/img/method-pvhv-edges.svg`, `assets/img/method-edp-culling.svg` | 9:8 each |
+| Keep/cull results | `assets/img/results-keep-cull.webp` | 1950:625 |
+| Warping comparison | `assets/img/results-comparison.webp` | 1950:625 |
+
+The method diagrams redraw Figs. 2 and 3(a) and Sec. 4.1/Fig. 7 of the paper. The panels retain their English lettering, white backgrounds, diagram colours and bilingual captions and alt text. The teaser shows the San Miguel courtyard and both results figures compare San Miguel with Bistro. Their captions include model credits.
+
+The deferred `assets/js/demo.js` replaces the direct `.slot-box` child of `#demo-root` with the WebGL2 demo or a localized fallback. The demo includes a CC0 chess set and a procedural blocks scene, with attribution and the re-implementation label. Drag the demo view or Tab to the canvas and use the arrow keys. WebGL2, floating-point render targets and four draw buffers are required. See [demo controls and checks](demo/README.md).
 
 ## Model licences and attribution
 

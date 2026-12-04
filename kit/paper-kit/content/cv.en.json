@@ -1,0 +1,155 @@
+{
+  "person": {
+    "id": "mira-seo",
+    "name": "Mira Seo"
+  },
+  "role": "Visual computing researcher",
+  "affiliation": "Moru Visual Computing Lab (fictional)",
+  "bio": "I study 3D scene representations from sparse observations. The researcher and all entries on this page are fictional.",
+  "links": [
+    {
+      "label": "Lab",
+      "href": "https://example.org/lab"
+    },
+    {
+      "label": "Profile",
+      "href": "https://example.org/profile"
+    }
+  ],
+  "news": [
+    {
+      "title": "Project demo released",
+      "detail": "The project page compares renders of a synthetic pavilion.",
+      "date": "2026"
+    }
+  ],
+  "publications": [
+    {
+      "id": "pavilion",
+      "title": "Gaussian Splat Rendering from Pavilion Surface Samples",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "Mira Seo"
+        },
+        {
+          "id": "noel-han",
+          "name": "Noel Han"
+        }
+      ],
+      "venue": "Fictional Visual Computing Workshop 2026",
+      "thumbnail": {
+        "src": "/media/cv-pavilion-800.webp",
+        "large": "/media/cv-pavilion-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "Pavilion image from the demo paper"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://example.org/pavilion/paper"
+        },
+        {
+          "label": "Code",
+          "href": "https://example.org/pavilion/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026pavilion,\n  title = {Gaussian Splat Rendering from Pavilion Surface Samples},\n  booktitle = {Proceedings of the Fictional Workshop on Graphics & Vision},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026},\n  note = {Synthetic demo entry with \"quoted\" sample text}\n}"
+    },
+    {
+      "id": "sampling",
+      "title": "Sampling Open Structures",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "Mira Seo"
+        },
+        {
+          "id": "noel-han",
+          "name": "Noel Han"
+        }
+      ],
+      "venue": "Fictional Visual Computing Workshop 2026",
+      "thumbnail": {
+        "src": "/media/cv-sampling-800.webp",
+        "large": "/media/cv-sampling-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "Pavilion image from the demo paper"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://example.org/sampling/paper"
+        },
+        {
+          "label": "Code",
+          "href": "https://example.org/sampling/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026sampling,\n  title = {Sampling Open Structures},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026}\n}"
+    },
+    {
+      "id": "viewpoints",
+      "title": "A Study of Sparse Viewpoints",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "Mira Seo"
+        },
+        {
+          "id": "noel-han",
+          "name": "Noel Han"
+        }
+      ],
+      "venue": "Fictional Visual Computing Workshop 2026",
+      "thumbnail": {
+        "src": "/media/cv-viewpoints-800.webp",
+        "large": "/media/cv-viewpoints-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "Pavilion image from the demo paper"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://example.org/viewpoints/paper"
+        },
+        {
+          "label": "Code",
+          "href": "https://example.org/viewpoints/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026viewpoints,\n  title = {A Study of Sparse Viewpoints},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026}\n}"
+    }
+  ],
+  "education": [
+    {
+      "title": "PhD, Computer Science",
+      "detail": "Moru Institute of Technology",
+      "date": "2021–2025"
+    }
+  ],
+  "experience": [
+    {
+      "title": "Research fellow",
+      "detail": "Moru Visual Computing Lab",
+      "date": "2026"
+    }
+  ],
+  "awards": [
+    {
+      "title": "Best Poster Award",
+      "detail": "Fictional Visual Computing Workshop",
+      "date": "2026"
+    }
+  ],
+  "service": [
+    {
+      "title": "Workshop reviewer",
+      "detail": "Fictional Visual Computing Workshop",
+      "date": "2026"
+    }
+  ]
+}

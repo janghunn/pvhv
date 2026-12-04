@@ -4,3 +4,9 @@ __pycache__/
 .pytest_cache/
 renderer/out/
 .orchestra/
+kit/node_modules
+kit/paper-kit/node_modules/.vite/
+kit/paper-kit/.astro/
+kit/paper-kit/.generated/
+kit/paper-kit/public/
+kit/paper-kit/dist-site/

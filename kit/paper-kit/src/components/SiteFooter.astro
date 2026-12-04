@@ -1,0 +1,19 @@
+---
+import type { UI } from '../lib/content'
+import { withBase } from '../lib/url'
+
+interface Props { ui: UI, lines?: string[] }
+const { ui, lines } = Astro.props
+---
+<footer class="border-t border-border-strong bg-surface">
+  <div class="pk-frame flex flex-wrap items-center gap-x-6 gap-y-2 py-6 text-sm text-text-muted">
+    {ui.copyright && <p>{ui.copyright}</p>}{lines?.map(line => (
+      <p class="pk-paper-rich w-full" set:html={line} />
+    ))}
+    <p lang="ko">{ui.fontNotice}</p>
+    <a class="inline-flex min-h-(--size-target-web) items-center text-accent-text underline"
+      href={withBase('/fonts/LICENSE-S-Core-Dream.txt')}>{ui.fontLicences} · S-Core Dream</a>
+    <a class="inline-flex min-h-(--size-target-web) items-center text-accent-text underline"
+      href={withBase('/fonts/OFL-Geist.txt')}>Geist OFL</a>
+  </div>
+</footer>

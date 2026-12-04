@@ -1,0 +1,26 @@
+{
+  "name": "web-style-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "check": "python3 tools/check.py",
+    "build:tokens": "python3 tools/tokens.py build",
+    "browser": "node tools/browser_check.mjs",
+    "paper-kit:build": "node paper-kit/scripts/build.mjs",
+    "paper-kit:dev": "node paper-kit/scripts/stage-fonts.mjs && ASTRO_TELEMETRY_DISABLED=1 astro dev --root paper-kit --host 127.0.0.1",
+    "paper-kit:test": "node --test \"paper-kit/tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@sparkjsdev/spark": "2.4.0",
+    "@tailwindcss/cli": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "6.4.8",
+    "lighthouse": "13.7.0",
+    "tailwindcss": "4.3.5",
+    "three": "0.187.0",
+    "vite": "7.3.8"
+  }
+}

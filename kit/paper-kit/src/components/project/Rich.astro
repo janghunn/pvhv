@@ -1,0 +1,7 @@
+---
+import { renderRich } from '../../lib/rich'
+
+interface Props { value: string }
+const { value } = Astro.props
+---
+<Fragment set:html={renderRich(value)} />

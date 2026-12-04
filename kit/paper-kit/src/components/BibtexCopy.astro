@@ -1,0 +1,72 @@
+---
+import type { UI } from '../lib/content'
+
+interface Props { bibtex: string, ui: UI['copy'] }
+const { bibtex, ui } = Astro.props
+const lines = bibtex.split('\n')
+const json = JSON.stringify(bibtex).replaceAll('<', '\\u003c')
+---
+<pk-bibtex data-pk="bibtex" data-copied={ui.copied} data-failed={ui.failed}
+  class="block space-y-3 rounded-card border border-border-strong bg-surface p-4 sm:p-5">
+  <pre class="bibtex-text rounded-card bg-surface-sunken p-4 text-sm" tabindex="0"
+    aria-label="BibTeX"><code class="font-mono" data-pk="bibtex-code">{lines.map((line, index) => (
+      <><span>{line}</span>{index < lines.length - 1 ? '\n' : ''}</>
+    ))}</code></pre>
+  <button type="button" class="pk-pill" data-pk="bibtex-copy">{ui.label}</button>
+  <p data-pk="bibtex-status" class="text-sm text-text-muted" role="status" aria-live="polite"></p>
+  <script is:inline type="application/json" data-pk="bibtex-data" set:html={json}></script>
+</pk-bibtex>
+<style>
+  .bibtex-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bibtex-text code { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .bibtex-text span {
+    min-block-size: 1lh;
+    padding-inline-start: var(--spacing-4);
+    text-indent: calc(-1 * var(--spacing-4));
+  }
+</style>
+<script>
+  class BibtexCopy extends HTMLElement {
+    constructor() {
+      super()
+      this.addEventListener('click', async event => {
+        const button = (event.target as Element).closest<HTMLButtonElement>('[data-pk="bibtex-copy"]')
+        if (!button || button.getAttribute('aria-disabled') === 'true') return
+        const status = this.querySelector<HTMLElement>('[data-pk="bibtex-status"]')!
+        const source = this.querySelector('[data-pk="bibtex-data"]')!
+        const text: string = JSON.parse(source.textContent!)
+        button.setAttribute('aria-disabled', 'true')
+        status.textContent = ''
+        let copied = false
+        try {
+          await navigator.clipboard.writeText(text)
+          copied = true
+        } catch {
+          const input = document.createElement('textarea')
+          const selection = document.getSelection()
+          const ranges = selection ? Array.from({ length: selection.rangeCount }, (_, index) => selection.getRangeAt(index)) : []
+          const focused = document.activeElement
+          input.value = text
+          input.readOnly = true
+          input.className = 'sr-only'
+          this.append(input)
+          try {
+            input.select()
+            copied = document.execCommand('copy')
+          } catch {
+            copied = false
+          } finally {
+            input.remove()
+            if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
+            selection?.removeAllRanges()
+            ranges.forEach(range => selection?.addRange(range))
+          }
+        } finally {
+          status.textContent = copied ? this.dataset.copied! : this.dataset.failed!
+          button.removeAttribute('aria-disabled')
+        }
+      })
+    }
+  }
+  customElements.define('pk-bibtex', BibtexCopy)
+</script>
