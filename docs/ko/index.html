@@ -52,7 +52,7 @@
   --r-s: var(--radius-md);
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   --color-accent: #83bc66;
   --color-accent-text: #83bc66;
   --color-border-selected: #83bc66;
@@ -62,10 +62,36 @@
   --color-accent-subtle: #293020;
 }
 
+#top .pk-venue {
+  text-decoration: none;
+}
+
+#top .pk-venue:hover,
+#top .pk-venue:focus-visible {
+  text-decoration: underline;
+}
+
+#top:has(+ #overview) {
+  margin-block-end: 2.5rem;
+}
+
+#demo-root {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--spacing-4);
+}
+
 #demo-root .pk-mount-fallback {
   border-style: dashed;
   background: var(--color-surface);
   color: var(--color-text-muted);
+}
+
+@media (width < 64rem) {
+  #method .pk-figure-frame {
+    row-gap: 1.5rem;
+  }
 }
 </style> <link rel="icon" href="/pvhv/assets/img/favicon.svg" type="image/svg+xml"> <meta property="og:title" content="Potentially Visible Hidden-Volume Rendering for Multi-View Warping"> <meta property="og:description" content="This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping."> <meta property="og:type" content="website"> <meta property="og:url" content="https://janghunn.github.io/pvhv/ko/"> <script>
       const requested = new URLSearchParams(location.search).get('theme')

@@ -619,6 +619,17 @@ async function contrastCheck(page) {
   requireState(contrast.pass, 'Text contrast', contrast.failures)
 }
 
+export async function checkPineAccent(page, theme) {
+  const tokens = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement)
+    return Object.fromEntries(['--color-accent', '--color-focus', '--color-border-selected']
+      .map(token => [token, style.getPropertyValue(token).trim()]))
+  })
+  const expected = theme === 'dark' ? '#83bc66' : '#356d1c'
+  requireState(Object.values(tokens).every(value => value === expected),
+    'Pine accent tokens for ' + theme + ' must equal ' + expected, tokens)
+}
+
 async function demoCheck(page, lang, disabled, blocks) {
   await waitFor(() => page.evaluate(() => Boolean(window.PVHVDemo || document.querySelector('#demo-root .pvhv-demo-fallback'))),
     'WebGL2 demo or fallback', page.signal)
@@ -699,6 +710,7 @@ async function matrixPage(page, url, lang, theme, width, file, records, blocks) 
     }
   })
   requireState(state.lang === lang && state.theme === theme && state.width <= state.inner && !state.open, 'Page state', state)
+  await checkPineAccent(page, theme)
   await contrastCheck(page)
   const fonts = await paperFonts(page)
   requireState(fonts.pass, 'Rendered font glyphs', fonts)

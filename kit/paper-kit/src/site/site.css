@@ -18,7 +18,7 @@
   --r-s: var(--radius-md);
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   --color-accent: #83bc66;
   --color-accent-text: #83bc66;
   --color-border-selected: #83bc66;
@@ -28,8 +28,34 @@
   --color-accent-subtle: #293020;
 }
 
+#top .pk-venue {
+  text-decoration: none;
+}
+
+#top .pk-venue:hover,
+#top .pk-venue:focus-visible {
+  text-decoration: underline;
+}
+
+#top:has(+ #overview) {
+  margin-block-end: 2.5rem;
+}
+
+#demo-root {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--spacing-4);
+}
+
 #demo-root .pk-mount-fallback {
   border-style: dashed;
   background: var(--color-surface);
   color: var(--color-text-muted);
+}
+
+@media (width < 64rem) {
+  #method .pk-figure-frame {
+    row-gap: 1.5rem;
+  }
 }
