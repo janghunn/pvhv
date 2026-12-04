@@ -1,0 +1,71 @@
+{
+  "site": "PVHV",
+  "home": "PVHV 처음으로",
+  "navigation": "섹션",
+  "skip": "본문으로 건너뛰기",
+  "theme": "다크 테마",
+  "fontNotice": "이 페이지에는 에스코어가 제공한 에스코어 드림 폰트가 적용되어 있습니다.",
+  "fontLicences": "글꼴 라이선스",
+  "project": "프로젝트 예시",
+  "cv": "연구자 이력 예시",
+  "projectSummary": "가우시안 스플랫을 다룬 가상 논문이다. 이미지 비교, 차트, 3D 장면을 담았다.",
+  "cvSummary": "가상 연구자의 소개와 논문, 학술 활동을 담았다.",
+  "sections": {
+    "method": "방법",
+    "results": "결과",
+    "videos": "영상",
+    "viewer": "3D 뷰어",
+    "bibtex": "BibTeX",
+    "news": "소식",
+    "publications": "논문",
+    "education": "학력",
+    "experience": "경력",
+    "awards": "수상",
+    "service": "학술 활동"
+  },
+  "compare": {
+    "label": "이미지 비교",
+    "ours": "제안 방법",
+    "baseline": "기준 방법"
+  },
+  "video": {
+    "play": "재생",
+    "pause": "일시 정지",
+    "scrub": "영상 재생 위치",
+    "failed": "한 영상에 문제가 생겨 두 영상을 모두 멈췄습니다. 재생을 눌러 다시 시도하십시오.",
+    "reduced": "동작 줄이기 설정이 켜져 두 영상을 멈췄습니다."
+  },
+  "chart": {
+    "metrics": "평가 지표",
+    "methods": "강조할 방법",
+    "method": "방법",
+    "higher": "높을수록 좋음",
+    "lower": "낮을수록 좋음",
+    "table": "결과 수치",
+    "showTable": "표 보기"
+  },
+  "copy": {
+    "label": "BibTeX 복사",
+    "region": "BibTeX 항목",
+    "copied": "클립보드에 복사했습니다",
+    "failed": "복사하지 못했습니다. 항목을 선택해 직접 복사하십시오."
+  },
+  "viewer": {
+    "label": "웹 뷰어 렌더이며 논문 결과가 아님",
+    "description": "Spark 뷰어와 {size} KB 크기의 장면 파일을 내려받습니다.",
+    "load": "3D 뷰어 불러오기",
+    "loading": "불러오는 중… {percent}%",
+    "loaded": "스플랫 {count}개를 불러왔습니다",
+    "fallback": "WebGL2를 사용할 수 없습니다. 정지 이미지에서 같은 장면을 볼 수 있습니다.",
+    "failed": "3D 뷰어를 불러오지 못했습니다. 다시 시도하거나 정지 이미지를 보십시오.",
+    "retry": "다시 시도",
+    "reset": "시점 초기화",
+    "canvas": "조작할 수 있는 정자 모형",
+    "instructions": "끌거나 방향키를 눌러 회전하십시오. 스크롤하거나 + 또는 −로 확대·축소하고 Home으로 시점을 초기화하십시오."
+  },
+  "zoom": {
+    "zoom": "라벨을 읽도록 확대",
+    "fit": "이미지를 너비에 맞춤",
+    "region": "확대한 이미지, 옆으로 스크롤"
+  }
+}

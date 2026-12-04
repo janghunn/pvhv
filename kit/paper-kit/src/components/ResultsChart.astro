@@ -1,0 +1,158 @@
+---
+import type { Project, UI } from '../lib/content'
+
+interface Props { results: Project['results'], ui: UI['chart'] }
+const { results, ui } = Astro.props
+const { metrics, methods } = results
+const fills = { 1: 'fill-series-1', 2: 'fill-series-2', 3: 'fill-series-3', 4: 'fill-series-4' } as const
+---
+<pk-results-chart data-pk="chart" class="pk-card block space-y-5 bg-surface p-4 sm:p-5">
+  <div class="flex flex-wrap gap-2" role="tablist" aria-label={ui.metrics}>
+    {metrics.map((metric, index) => (
+      <button type="button" class="pk-pill" role="tab" data-pk="chart-tab" data-metric={metric.id}
+        id={'metric-' + metric.id} aria-controls={'panel-' + metric.id}
+        aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1}>
+        {metric.label}
+      </button>
+    ))}
+  </div>
+  <div class="flex flex-wrap items-center gap-2" role="group" aria-label={ui.methods}>
+    <p class="mr-2 text-sm text-text-muted">{ui.methods}</p>
+    {methods.map(method => (
+      <button type="button" class="pk-pill" data-pk="chart-method" data-method={method.id} aria-pressed="false">
+        {method.label}
+      </button>
+    ))}
+  </div>
+  {metrics.map((metric, index) => (
+    <div data-pk="chart-panel" data-metric={metric.id} id={'panel-' + metric.id} role="tabpanel"
+      aria-labelledby={'metric-' + metric.id} hidden={index !== 0} tabindex="0"
+      class="space-y-3 rounded-card bg-surface-raised p-3 sm:p-5">
+      <p class="text-sm text-text-muted">
+        {metric.min}–{metric.max} {metric.unit} · {metric.higherIsBetter ? ui.higher : ui.lower}
+      </p>
+      <ul class="chart-rows gap-x-2 gap-y-3" aria-hidden="true">
+        {methods.map(method => {
+          const value = metric.values[method.id]
+          const width = (value - metric.min) / (metric.max - metric.min) * 100 + '%'
+          return (
+            <li class:list={['chart-row items-center text-sm', { 'font-bold': method.ours }]}
+              data-bar-method={method.id} data-bar-value={value}>
+              <span>{method.label}</span>
+              <div class="relative">
+                <svg class="chart-bar w-full" aria-hidden="true" focusable="false">
+                  <rect class={fills[method.series as keyof typeof fills]} data-pk="chart-bar"
+                    data-method={method.id} data-metric={metric.id} data-series={method.series}
+                    width={width} height="100%" />
+                </svg>
+                <span class="chart-value absolute tabular-nums" style={{ '--pk-bar-width': width }}
+                  data-pk="chart-value" data-method={method.id} data-metric={metric.id}>{value}</span>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  ))}
+  <details>
+    <summary class="pk-pill">{ui.showTable}</summary>
+    <div class="mt-3 overflow-x-auto" tabindex="0" role="region" aria-label={ui.table}>
+      <table class="w-full text-left text-sm tabular-nums" data-pk="chart-table">
+        <caption class="sr-only">{ui.table}</caption>
+        <thead>
+          <tr class="border-b border-border-strong">
+            <th scope="col" class="px-2 py-2">{ui.method}</th>
+            {metrics.map(metric => <th scope="col" class="px-2 py-2">{metric.label} ({metric.unit})</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {methods.map(method => (
+            <tr class:list={['border-b border-border-strong', { 'font-bold': method.ours }]}>
+              <th scope="row" class:list={['px-2 py-2', { 'font-regular': !method.ours }]}>{method.label}</th>
+              {metrics.map(metric => <td class="px-2 py-2" data-method={method.id} data-metric={metric.id}>{metric.values[method.id]}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</pk-results-chart>
+<style>
+  .chart-rows {
+    display: grid;
+    grid-template-columns: minmax(5rem, 0.25fr) minmax(0, 1fr) max-content;
+  }
+  .chart-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  /* Reserve the actual width of the widest bold value for every row. */
+  .chart-row::after {
+    content: attr(data-bar-value);
+    grid-column: 3;
+    visibility: hidden;
+    white-space: nowrap;
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+  }
+  .chart-bar { height: var(--spacing-3); margin-block: var(--spacing-1); overflow: visible; }
+  .chart-value {
+    left: calc(var(--pk-bar-width) + var(--spacing-1));
+    inset-block-start: 0;
+    width: max-content;
+    white-space: nowrap;
+  }
+  .chart-row[data-highlighted] { font-weight: var(--font-weight-bold); }
+  .chart-row[data-highlighted] rect {
+    stroke: var(--color-border-selected);
+    stroke-width: var(--border-selected);
+  }
+  .chart-row[data-dimmed] {
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+</style>
+<script>
+  class ResultsChart extends HTMLElement {
+    constructor() {
+      super()
+      const tabs = () => [...this.querySelectorAll<HTMLButtonElement>('[data-pk="chart-tab"]')]
+      const select = (active: HTMLButtonElement) => {
+        for (const tab of tabs()) {
+          tab.tabIndex = tab === active ? 0 : -1
+          tab.setAttribute('aria-selected', String(tab === active))
+          const panel = this.querySelector<HTMLElement>('#' + tab.getAttribute('aria-controls'))
+          if (panel) panel.hidden = tab !== active
+        }
+      }
+      this.addEventListener('click', event => {
+        const button = (event.target as Element).closest<HTMLButtonElement>('button')
+        if (button?.dataset.pk === 'chart-tab') select(button)
+        if (button?.dataset.pk !== 'chart-method') return
+        const active = button.getAttribute('aria-pressed') !== 'true'
+        for (const method of this.querySelectorAll('[data-pk="chart-method"]')) {
+          method.setAttribute('aria-pressed', String(active && method === button))
+        }
+        for (const row of this.querySelectorAll<HTMLElement>('[data-bar-method]')) {
+          const selected = row.dataset.barMethod === button.dataset.method
+          row.toggleAttribute('data-highlighted', active && selected)
+          row.toggleAttribute('data-dimmed', active && !selected)
+        }
+      })
+      this.addEventListener('keydown', event => {
+        const list = tabs()
+        const current = list.indexOf(event.target as HTMLButtonElement)
+        if (current === -1) return
+        const indices: Record<string, number> = {
+          ArrowRight: (current + 1) % list.length,
+          ArrowLeft: (current + list.length - 1) % list.length,
+          Home: 0,
+          End: list.length - 1,
+        }
+        if (!Object.hasOwn(indices, event.key)) return
+        event.preventDefault()
+        const next = list[indices[event.key]]
+        select(next)
+        next.focus()
+      })
+    }
+  }
+  customElements.define('pk-results-chart', ResultsChart)
+</script>

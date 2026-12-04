@@ -1,0 +1,155 @@
+{
+  "person": {
+    "id": "mira-seo",
+    "name": "서미라"
+  },
+  "role": "시각 컴퓨팅 연구원",
+  "affiliation": "모루 시각 컴퓨팅 연구실 (가상)",
+  "bio": "희소한 관측으로 3D 장면을 표현하는 방법을 연구한다. 이력에 나오는 인물과 기록은 모두 예시다.",
+  "links": [
+    {
+      "label": "연구실",
+      "href": "https://example.org/lab"
+    },
+    {
+      "label": "프로필",
+      "href": "https://example.org/profile"
+    }
+  ],
+  "news": [
+    {
+      "title": "프로젝트 예시 공개",
+      "detail": "정자 렌더를 비교할 수 있는 페이지를 공개했다.",
+      "date": "2026"
+    }
+  ],
+  "publications": [
+    {
+      "id": "pavilion",
+      "title": "정자 표면 표본을 이용한 가우시안 스플랫 렌더링",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "서미라"
+        },
+        {
+          "id": "noel-han",
+          "name": "한노을"
+        }
+      ],
+      "venue": "가상 시각 컴퓨팅 워크숍 2026",
+      "thumbnail": {
+        "src": "/media/cv-pavilion-800.webp",
+        "large": "/media/cv-pavilion-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "논문 예시에 쓴 정자 이미지"
+      },
+      "links": [
+        {
+          "label": "논문",
+          "href": "https://example.org/pavilion/paper"
+        },
+        {
+          "label": "코드",
+          "href": "https://example.org/pavilion/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026pavilion,\n  title = {Gaussian Splat Rendering from Pavilion Surface Samples},\n  booktitle = {Proceedings of the Fictional Workshop on Graphics & Vision},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026},\n  note = {Synthetic demo entry with \"quoted\" sample text}\n}"
+    },
+    {
+      "id": "sampling",
+      "title": "개방 구조물의 표면 표본 추출",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "서미라"
+        },
+        {
+          "id": "noel-han",
+          "name": "한노을"
+        }
+      ],
+      "venue": "가상 시각 컴퓨팅 워크숍 2026",
+      "thumbnail": {
+        "src": "/media/cv-sampling-800.webp",
+        "large": "/media/cv-sampling-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "논문 예시에 쓴 정자 이미지"
+      },
+      "links": [
+        {
+          "label": "논문",
+          "href": "https://example.org/sampling/paper"
+        },
+        {
+          "label": "코드",
+          "href": "https://example.org/sampling/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026sampling,\n  title = {Sampling Open Structures},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026}\n}"
+    },
+    {
+      "id": "viewpoints",
+      "title": "적은 수의 시점으로 본 장면",
+      "authors": [
+        {
+          "id": "mira-seo",
+          "name": "서미라"
+        },
+        {
+          "id": "noel-han",
+          "name": "한노을"
+        }
+      ],
+      "venue": "가상 시각 컴퓨팅 워크숍 2026",
+      "thumbnail": {
+        "src": "/media/cv-viewpoints-800.webp",
+        "large": "/media/cv-viewpoints-1600.webp",
+        "width": 800,
+        "height": 450,
+        "alt": "논문 예시에 쓴 정자 이미지"
+      },
+      "links": [
+        {
+          "label": "논문",
+          "href": "https://example.org/viewpoints/paper"
+        },
+        {
+          "label": "코드",
+          "href": "https://example.org/viewpoints/code"
+        }
+      ],
+      "bibtex": "@inproceedings{seo2026viewpoints,\n  title = {A Study of Sparse Viewpoints},\n  author = {Seo, Mira and Han, Noel},\n  year = {2026}\n}"
+    }
+  ],
+  "education": [
+    {
+      "title": "컴퓨터 과학 박사",
+      "detail": "모루 공과대학",
+      "date": "2021–2025"
+    }
+  ],
+  "experience": [
+    {
+      "title": "연구원",
+      "detail": "모루 시각 컴퓨팅 연구실",
+      "date": "2026"
+    }
+  ],
+  "awards": [
+    {
+      "title": "우수 포스터상",
+      "detail": "가상 시각 컴퓨팅 워크숍",
+      "date": "2026"
+    }
+  ],
+  "service": [
+    {
+      "title": "워크숍 심사",
+      "detail": "가상 시각 컴퓨팅 워크숍",
+      "date": "2026"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+---
+import { content, type Lang } from '../lib/content'
+import { withBase } from '../lib/url'
+
+interface Props {
+  lang: Lang
+  twin: string
+  nav: { href: string, label: string }[]
+  homeHref?: string
+}
+const { lang, twin, nav, homeHref = lang === 'en' ? '/' : '/ko/' } = Astro.props
+const ui = content.ui[lang]
+const other = lang === 'en'
+  ? { lang: 'ko', label: '한국어' }
+  : { lang: 'en', label: 'English' }
+---
+<header class="border-b border-border-strong bg-surface">
+  <div class="pk-frame flex flex-wrap items-center gap-x-8 gap-y-2 py-3">
+    <a class="inline-flex min-h-(--size-target-web) items-center font-semibold hover:underline"
+      href={withBase(homeHref)} aria-label={ui.home}>{ui.site}</a>
+    {nav.length > 0 && (
+      <nav id="section-nav" class="order-last w-full lg:order-none lg:w-auto" aria-label={ui.navigation}>
+        <ul class="flex flex-wrap gap-x-4">
+          {nav.map(({ href, label }) => (
+            <li><a class="inline-flex min-h-(--size-target-web) items-center text-sm text-text-muted hover:underline" {href}>{label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <div class="ml-auto flex items-center gap-2">
+      <button type="button" class="pk-pill" data-pk="theme-toggle" aria-pressed="false">{ui.theme}</button>
+      <a class="pk-pill" data-pk="lang-link" data-twin={twin}
+        href={twin} lang={other.lang} hreflang={other.lang}>{other.label}</a>
+    </div>
+  </div>
+</header>
+<script>
+  const theme = document.querySelector<HTMLButtonElement>('[data-pk="theme-toggle"]')
+  const language = document.querySelector<HTMLAnchorElement>('[data-pk="lang-link"]')
+
+  if (theme && language) {
+    const root = document.documentElement
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+    const requestedTheme = () => new URLSearchParams(location.search).get('theme')
+    const validTheme = (value: string | null) => value === 'light' || value === 'dark'
+    const setTheme = (next: 'light' | 'dark') => {
+      root.dataset.theme = next
+      theme.setAttribute('aria-pressed', String(next === 'dark'))
+    }
+    function followSystemTheme({ matches }: { matches: boolean }) {
+      if (validTheme(requestedTheme())) return
+      let saved: string | null = null
+      try { saved = localStorage.getItem('paper-kit-theme') } catch {}
+      if (!validTheme(saved)) setTheme(matches ? 'dark' : 'light')
+    }
+    function updateLanguage(link: HTMLAnchorElement) {
+      const twin = new URL(link.dataset.twin!, location.href)
+      const requested = requestedTheme()
+      if (validTheme(requested)) twin.searchParams.set('theme', requested)
+      twin.hash = location.hash
+      link.href = twin.pathname + twin.search + twin.hash
+    }
+    theme.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'))
+    systemTheme.addEventListener('change', followSystemTheme)
+    followSystemTheme(systemTheme)
+    theme.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      systemTheme.removeEventListener('change', followSystemTheme)
+      setTheme(next)
+      try { localStorage.setItem('paper-kit-theme', next) } catch {}
+      const url = new URL(location.href)
+      if (url.searchParams.has('theme')) {
+        url.searchParams.delete('theme')
+        history.replaceState(history.state, '', url)
+      }
+      updateLanguage(language)
+    })
+    updateLanguage(language)
+    window.addEventListener('hashchange', () => updateLanguage(language))
+    language.addEventListener('click', () => updateLanguage(language))
+  }
+</script>

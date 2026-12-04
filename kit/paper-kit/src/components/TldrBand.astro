@@ -1,0 +1,18 @@
+---
+import type { Lang, Project } from '../lib/content'
+
+interface Props { data: Project['tldr'], lang: Lang }
+const { data, lang } = Astro.props
+---
+<section id="tldr" data-pk="tldr" class="rounded-card bg-accent-subtle p-6 md:p-8">
+  <h2 class="hidden text-sm font-bold md:block text-accent-text">TL;DR</h2>
+  <p class="pk-prose mt-2 hidden text-lg md:block">{data.description}</p>
+  <dl class="grid gap-2 sm:grid-cols-3 md:mt-5">
+    {data.stats.map(stat => (
+      <div class="flex flex-col-reverse gap-1 rounded-card bg-surface px-4 py-3">
+        <dt class="text-sm text-text-muted">{stat.label}</dt>
+        <dd class="text-xl leading-tight font-semibold">{stat.value.toLocaleString(lang)} {stat.unit}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

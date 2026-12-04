@@ -1,0 +1,145 @@
+---
+import { withBase } from '../lib/url'
+import type { Lang, Project, UI } from '../lib/content'
+
+interface Props { data: Project['videos'], ui: UI['video'], lang: Lang }
+const { data, ui, lang } = Astro.props
+---
+<pk-synced-videos data-pk="videos" class="pk-card block space-y-4 bg-surface p-4 sm:p-5"
+  data-play={ui.play} data-pause={ui.pause} data-failed={ui.failed} data-reduced={ui.reduced}>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {[data.baseline, data.ours].map(video => (
+      <figure>
+        <figcaption class="mb-2 text-sm font-semibold">{video.label}</figcaption>
+        <video data-pk="video" class="w-full rounded-card" width="640" height="360" aria-label={video.label}
+          muted playsinline preload="metadata" poster={withBase(video.poster)}>
+          <source src={withBase(video.mp4)} type="video/mp4" />
+          <source src={withBase(video.webm)} type="video/webm" />
+          <track kind="captions" src={withBase(lang === 'ko' ? data.captionsKo : data.captions)} srclang={lang}
+            label={lang === 'ko' ? '한국어' : 'English'} />
+        </video>
+      </figure>
+    ))}
+  </div>
+  <p class="text-sm text-text-muted">{data.description}</p>
+  <div class="flex flex-wrap items-center gap-4">
+    <button class="pk-pill" type="button" data-pk="videos-toggle">{ui.play}</button>
+    <input class="min-h-(--size-target-web) min-w-16 flex-1" type="range" min="0" max={data.duration} step="0.01"
+      value="0" aria-label={ui.scrub} data-pk="videos-scrub" />
+    <span class="text-sm text-text-muted tabular-nums" data-pk="videos-time">0.00 / {data.duration.toFixed(2)} s</span>
+  </div>
+  <p class="text-sm text-text-muted" role="status" data-pk="videos-status"></p>
+</pk-synced-videos>
+<script>
+  class SyncedVideos extends HTMLElement {
+    #cleanup?: () => void
+
+    connectedCallback() {
+      const videos = [...this.querySelectorAll<HTMLVideoElement>('[data-pk="video"]')]
+      const [leader, follower] = videos
+      const toggle = this.querySelector<HTMLButtonElement>('[data-pk="videos-toggle"]')!
+      const scrub = this.querySelector<HTMLInputElement>('[data-pk="videos-scrub"]')!
+      const time = this.querySelector<HTMLElement>('[data-pk="videos-time"]')!
+      const status = this.querySelector<HTMLElement>('[data-pk="videos-status"]')!
+      const motion = matchMedia('(prefers-reduced-motion: reduce)')
+      const controller = new AbortController()
+      const events = { signal: controller.signal }
+      const duration = Number(scrub.max)
+      let playing = false
+      let attempt = 0
+      let position = leader.currentTime
+      let pendingLeaderSeek = false
+      const stalls = new Map<HTMLVideoElement, number>()
+
+      const updateTime = (value: number) => {
+        position = value
+        scrub.value = String(value)
+        time.textContent = `${value.toFixed(2)} / ${duration.toFixed(2)} s`
+      }
+      const clearStall = (video: HTMLVideoElement) => {
+        clearTimeout(stalls.get(video))
+        stalls.delete(video)
+      }
+      const stop = (message = '') => {
+        playing = false
+        attempt++
+        for (const video of videos) {
+          clearStall(video)
+          video.pause()
+        }
+        if (!pendingLeaderSeek && leader.readyState > 0) updateTime(Math.min(leader.currentTime, duration))
+        toggle.textContent = this.dataset.play!
+        status.textContent = message
+      }
+      const fail = () => stop(this.dataset.failed!)
+      const watchStall = (video: HTMLVideoElement) => {
+        if (playing && !stalls.has(video)) stalls.set(video, window.setTimeout(fail, 3000))
+      }
+      const seek = (target: number) => {
+        pendingLeaderSeek = leader.readyState === 0
+        updateTime(target)
+        for (const video of videos) {
+          if (video.readyState > 0 && video.currentTime !== target) video.currentTime = target
+        }
+      }
+
+      toggle.addEventListener('click', async () => {
+        if (playing) return stop()
+        for (const video of videos) {
+          if (video.error) video.load()
+          video.muted = true
+        }
+        if (position >= duration || videos.some(video => video.ended)) seek(0)
+        playing = true
+        const current = ++attempt
+        status.textContent = ''
+        toggle.textContent = this.dataset.pause!
+        try {
+          await Promise.all(videos.map(video => {
+            watchStall(video)
+            return video.play()
+          }))
+        } catch {
+          if (current === attempt) fail()
+        }
+      }, events)
+
+      scrub.addEventListener('input', () => seek(scrub.valueAsNumber), events)
+      leader.addEventListener('timeupdate', () => {
+        if (!playing || pendingLeaderSeek || leader.seeking) return
+        updateTime(Math.min(leader.currentTime, duration))
+        if (follower.readyState > 0 && !follower.seeking && Math.abs(follower.currentTime - leader.currentTime) > 0.1) {
+          follower.currentTime = leader.currentTime
+        }
+      }, events)
+      for (const video of videos) {
+        video.addEventListener('loadedmetadata', () => {
+          video.currentTime = position
+          if (video === leader) pendingLeaderSeek = false
+        }, events)
+        for (const event of ['waiting', 'stalled']) video.addEventListener(event, () => watchStall(video), events)
+        for (const event of ['playing', 'canplay']) video.addEventListener(event, () => clearStall(video), events)
+        video.addEventListener('timeupdate', () => {
+          if (!video.seeking && video.readyState >= 3) clearStall(video)
+        }, events)
+        video.addEventListener('ended', () => {
+          if (playing) {
+            stop()
+            seek(duration)
+          }
+        }, events)
+        video.addEventListener('error', () => { if (playing) fail() }, events)
+      }
+      motion.addEventListener('change', event => {
+        if (event.matches && playing) stop(this.dataset.reduced!)
+      }, events)
+      this.#cleanup = () => {
+        controller.abort()
+        stop()
+      }
+    }
+
+    disconnectedCallback() { this.#cleanup?.() }
+  }
+  customElements.define('pk-synced-videos', SyncedVideos)
+</script>

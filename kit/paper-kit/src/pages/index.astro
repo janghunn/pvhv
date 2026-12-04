@@ -1,0 +1,21 @@
+---
+import PaperPage from '../components/project/PaperPage.astro'
+import { loadPaper } from '../lib/content'
+import { withBase } from '../lib/url'
+import langScript from '../site/lang.js?raw'
+import siteCss from '../site/site.css?raw'
+
+const lang = 'en'
+const paper = loadPaper()[lang]
+---
+<PaperPage {lang} {paper} route="/" mainId="main">
+  <Fragment slot="head">
+    <script is:inline set:html={langScript}></script>
+    <style is:inline set:html={siteCss}></style>
+    <link rel="icon" href={withBase('/assets/img/favicon.svg')} type="image/svg+xml" />
+    <meta property="og:title" content={paper.title} />
+    <meta property="og:description" content={paper.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://janghunn.github.io/pvhv/" />
+  </Fragment>
+</PaperPage>

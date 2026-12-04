@@ -1,0 +1,142 @@
+---
+import { withBase } from '../lib/url'
+import type { Project, UI } from '../lib/content'
+import media from '../../public/media/MANIFEST.json'
+
+interface Props { scene: Project['viewer'], ui: UI['viewer'] }
+const { scene, ui } = Astro.props
+const { preview } = scene
+const entry = media.find(item => '/media/' + item.file === scene.src)
+if (!entry?.splatCount) throw new Error('Splat scene is missing from the media manifest: ' + scene.src)
+const description = ui.description.replace('{size}', String(Math.ceil(entry.bytes / 1000)))
+---
+<pk-splat-viewer data-pk="splat" data-state="idle" data-motion="idle" data-src={withBase(scene.src)} class="pk-card block bg-surface"
+  data-loading={ui.loading} data-loaded={ui.loaded} data-failed={ui.failed} data-retry={ui.retry}>
+  <div class="space-y-4 rounded-card bg-surface p-4 sm:p-5">
+    <p data-pk="splat-label" class="inline-block rounded-full bg-compare-subtle px-3 py-1 text-sm font-semibold text-compare-text">
+      {ui.label}
+    </p>
+    <div class="splat-frame relative mx-auto aspect-video w-full rounded-card bg-surface-sunken">
+      <img data-pk="splat-still" class="absolute inset-0 h-full w-full rounded-card object-cover" src={withBase(preview.src)}
+        srcset={`${withBase(preview.src)} 800w, ${withBase(preview.large)} 1600w`}
+        sizes="(max-width: 860px) calc(100vw - 4rem), 50rem"
+        width={preview.width} height={preview.height} alt={preview.alt}
+        loading="eager" fetchpriority="low" />
+      <canvas data-pk="splat-canvas" hidden class="absolute inset-0 h-full w-full rounded-card" tabindex="0"
+        aria-label={ui.canvas} aria-describedby="splat-instructions"></canvas>
+      <div class="splat-preview-action pointer-events-none absolute inset-0 grid place-items-center p-3">
+        <div class="pointer-events-auto grid justify-items-center gap-2 rounded-card border border-border-strong bg-surface p-3 text-center">
+          <button type="button" data-pk="splat-load" class="pk-pill pk-primary">{ui.load}</button>
+          <p class="text-sm text-text-muted">{description}</p>
+        </div>
+      </div>
+    </div>
+    <div data-pk="splat-controls" hidden class="flex flex-wrap items-center gap-4">
+      <button type="button" data-pk="splat-reset" class="pk-pill">{ui.reset}</button>
+      <p id="splat-instructions" class="pk-prose text-sm text-text-muted">{ui.instructions}</p>
+    </div>
+    <p data-pk="splat-status" class="text-sm text-text-muted" role="status"></p>
+    <p data-pk="splat-fallback" role="status" tabindex="-1" hidden class="text-sm text-text-muted">{ui.fallback}</p>
+  </div>
+</pk-splat-viewer>
+<style>
+  .splat-frame { max-width: calc(28rem * 16 / 9); }
+  pk-splat-viewer[data-state="loaded"] .splat-preview-action,
+  pk-splat-viewer[data-state="fallback"] .splat-preview-action { display: none; }
+</style>
+<script>
+  class SplatViewer extends HTMLElement {
+    #events?: AbortController
+    #attempt?: AbortController
+    #reset?: () => void
+
+    connectedCallback() {
+      this.#events = new AbortController()
+      const options = { signal: this.#events.signal }
+      this.querySelector('[data-pk="splat-load"]')?.addEventListener('click', () => void this.#load(), options)
+      this.querySelector('[data-pk="splat-reset"]')?.addEventListener('click', () => this.#reset?.(), options)
+    }
+
+    disconnectedCallback() {
+      this.#events?.abort()
+      if (this.#attempt) this.#fail()
+    }
+
+    #fail() {
+      this.#attempt?.abort()
+      this.#attempt = undefined
+      this.#reset = undefined
+      this.dataset.state = 'error'
+      delete this.dataset.splatCount
+      const canvas = this.querySelector<HTMLCanvasElement>('[data-pk="splat-canvas"]')!
+      const controls = this.querySelector<HTMLElement>('[data-pk="splat-controls"]')!
+      const active = document.activeElement
+      const restoreFocus = canvas === active || controls.contains(active) || active === document.body
+      canvas.hidden = true
+      this.querySelector<HTMLElement>('[data-pk="splat-still"]')!.hidden = false
+      controls.hidden = true
+      this.querySelector('[data-pk="splat-status"]')!.textContent = this.dataset.failed!
+      const load = this.querySelector<HTMLButtonElement>('[data-pk="splat-load"]')!
+      load.hidden = false
+      load.disabled = false
+      load.textContent = this.dataset.retry!
+      if (restoreFocus && this.isConnected) load.focus({ preventScroll: true })
+    }
+
+    async #load() {
+      if (this.#attempt || this.dataset.state === 'fallback') return
+      const canvas = this.querySelector<HTMLCanvasElement>('[data-pk="splat-canvas"]')!
+      const load = this.querySelector<HTMLButtonElement>('[data-pk="splat-load"]')!
+      const status = this.querySelector<HTMLElement>('[data-pk="splat-status"]')!
+      const fallback = this.querySelector<HTMLElement>('[data-pk="splat-fallback"]')!
+      const attempt = new AbortController()
+      const { signal } = attempt
+      this.#attempt = attempt
+
+      try {
+        const context = canvas.getContext('webgl2', {
+          alpha: true, antialias: false, preserveDrawingBuffer: true,
+        })
+        if (!context) {
+          this.#attempt = undefined
+          this.dataset.state = 'fallback'
+          load.hidden = true
+          fallback.hidden = false
+          fallback.focus({ preventScroll: true })
+          return
+        }
+        if (context.isContextLost()) throw new Error('The WebGL context is lost')
+        canvas.addEventListener('webglcontextlost', event => {
+          event.preventDefault()
+          this.#fail()
+        }, { signal })
+        this.dataset.state = 'loading'
+        load.disabled = true
+        const progress = (percent: number) => {
+          status.textContent = this.dataset.loading!.replace('{percent}', String(percent))
+        }
+        progress(0)
+        const { startSplatViewer } = await import('../scripts/splat-runtime')
+        if (signal.aborted) return
+        const motion = (state: 'idle' | 'moving') => {
+          if (this.dataset.motion !== state) this.dataset.motion = state
+        }
+        const { loaded, reset } = startSplatViewer(canvas, context, this.dataset.src!, signal, progress, () => this.#fail(), motion)
+        const count = await loaded
+        if (signal.aborted) return
+        this.#reset = reset
+        this.querySelector<HTMLElement>('[data-pk="splat-still"]')!.hidden = true
+        canvas.hidden = false
+        this.querySelector<HTMLElement>('[data-pk="splat-controls"]')!.hidden = false
+        load.hidden = true
+        this.dataset.splatCount = String(count)
+        this.dataset.state = 'loaded'
+        status.textContent = this.dataset.loaded!.replace('{count}', count.toLocaleString(document.documentElement.lang))
+        if (document.activeElement === document.body) canvas.focus({ preventScroll: true })
+      } catch {
+        if (!signal.aborted) this.#fail()
+      }
+    }
+  }
+  customElements.define('pk-splat-viewer', SplatViewer)
+</script>

@@ -1,0 +1,10 @@
+---
+import { withBase } from '../lib/url'
+
+interface Props {
+  href: string
+  primary?: boolean
+}
+const { href, primary = false } = Astro.props
+---
+<a href={withBase(href)} class:list={['pk-pill', { 'pk-primary': primary }]}><slot /></a>

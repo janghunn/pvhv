@@ -1,0 +1,57 @@
+---
+import type { PaperFigure, UI } from '../../lib/content'
+import { withBase } from '../../lib/url'
+import Rich from './Rich.astro'
+
+interface Props { figure: PaperFigure, zoomLabels: UI['zoom'], first: boolean }
+const { figure, zoomLabels, first } = Astro.props
+const { panels, caption, credits, zoom } = figure
+if (zoom !== undefined && !zoomLabels) throw new Error('PaperPage requires ui.zoom labels for zoomable figures')
+const Body = zoom === undefined ? 'div' : 'pk-zoom'
+---
+<figure class="pk-card bg-surface">
+  <Body class="pk-figure-body" data-width={zoom} data-fit={zoom !== undefined ? zoomLabels?.fit : undefined}
+    data-region={zoom !== undefined ? zoomLabels?.region : undefined}>
+    <div class="pk-figure-frame" data-panels={panels.length}>
+      {panels.map(({ src, large, width, height, alt, title, caption }, index) => (
+        <div>
+          <img class="w-full rounded-card" src={withBase(src)}
+            srcset={large && `${withBase(src)} 1x, ${withBase(large)} 2x`}
+            {width} {height} {alt} decoding="async"
+            fetchpriority={first && index === 0 ? 'high' : undefined} />
+          {(title || caption) && <p class="pk-paper-rich text-sm text-text-muted">
+            {title && <strong class="block"><Rich value={title} /></strong>}
+            {caption && <Rich value={caption} />}
+          </p>}
+        </div>
+      ))}
+    </div>
+    {zoom !== undefined && zoomLabels && <button type="button" class="pk-pill pk-zoom-button"
+      hidden aria-pressed="false">{zoomLabels.zoom}</button>}
+  </Body>
+  <figcaption class="pk-paper-rich px-5 py-4 text-sm text-text-muted">
+    <p><Rich value={caption} /></p>
+    {credits?.map(credit => <p><Rich value={credit} /></p>)}
+  </figcaption>
+</figure>
+<style>
+  .pk-figure-body { display: block; padding: var(--spacing-4) var(--spacing-4) 0; }
+  .pk-figure-frame { display: grid; gap: var(--spacing-4); }
+  .pk-figure-frame p { margin-block-start: var(--spacing-2); }
+  .pk-figure-frame[role="region"] { display: block; overflow-x: auto; }
+  .pk-figure-frame[role="region"] img { width: var(--pk-zoom-width); max-width: none; }
+  .pk-zoom-button { margin-block-start: var(--spacing-3); }
+  figcaption p + p { margin-block-start: var(--spacing-2); }
+  @media (min-width: 40rem) {
+    .pk-figure-frame:not([data-panels="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .pk-zoom-button { display: none; }
+    .pk-figure-frame[data-panels="3"], .pk-figure-frame[data-panels="4"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>
+<script>
+  import './zoom.ts'
+</script>

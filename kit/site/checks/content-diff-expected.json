@@ -1,0 +1,934 @@
+[
+  {
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "kind": "missing",
+    "text": "레이어이며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "abstract",
+    "kind": "missing",
+    "text": "줄이고,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "abstract",
+    "kind": "missing",
+    "text": "포착하며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "method",
+    "kind": "missing",
+    "text": "볼륨이며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "method/figure[1]",
+    "kind": "missing",
+    "text": "영역이며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "method/figure[1]",
+    "kind": "missing",
+    "text": "한정하며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "method/figure[1]",
+    "kind": "missing",
+    "text": "유지하고,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "method/figure[1]",
+    "kind": "missing",
+    "text": "유지하지만,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "kind": "missing",
+    "text": "표시하며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "reimplementation",
+    "kind": "missing",
+    "text": "아니며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "lang": "ko",
+    "record": "reimplementation",
+    "kind": "missing",
+    "text": "있으며,",
+    "reason": "korean-writing C-11"
+  },
+  {
+    "kind": "added",
+    "text": "Dark theme",
+    "lang": "en",
+    "record": "header",
+    "reason": "The kit theme toggle displays a text label"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/",
+    "label": "한국어",
+    "lang": "en",
+    "record": "header",
+    "reason": "The language switch is a link between the two routes"
+  },
+  {
+    "kind": "missing",
+    "text": "Lato font under the SIL Open Font License 1.1",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "added",
+    "text": "이 페이지에는 에스코어가 제공한 에스코어 드림 폰트가 적용되어 있습니다.",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "added",
+    "text": "Font licences · S-Core Dream",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "added",
+    "text": "Geist OFL",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/fonts/LICENSE-S-Core-Dream.txt",
+    "label": "Font licences · S-Core Dream",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/fonts/OFL-Geist.txt",
+    "label": "Geist OFL",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "missing",
+    "text": "Janghun Kim and Sungkil Lee · Sungkyunkwan University, Suwon, South Korea",
+    "lang": "en",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "Janghun Kim",
+    "lang": "en",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "Sungkil Lee",
+    "lang": "en",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "Sungkyunkwan University, Suwon, South Korea",
+    "lang": "en",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://doi.org/10.1145/3592108",
+    "label": "ACM Transactions on Graphics 42(4), Article 86, August 2023 (SIGGRAPH 2023)",
+    "lang": "en",
+    "record": "top",
+    "reason": "The venue link precedes the title in the kit hero"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://doi.org/10.1145/3592108",
+    "label": "ACM Transactions on Graphics 42(4), Article 86, August 2023 (SIGGRAPH 2023)",
+    "lang": "en",
+    "record": "top",
+    "reason": "The venue link precedes the title in the kit hero"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#top",
+    "label": "PVHV",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#overview",
+    "label": "개요",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#method",
+    "label": "방법",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#demo",
+    "label": "데모",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#results",
+    "label": "결과",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#bibtex",
+    "label": "BibTeX",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#top",
+    "label": "PVHV",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#overview",
+    "label": "개요",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#method",
+    "label": "방법",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#demo",
+    "label": "데모",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#results",
+    "label": "결과",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#bibtex",
+    "label": "BibTeX",
+    "lang": "ko",
+    "record": "header",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/?lang=en",
+    "label": "English",
+    "lang": "ko",
+    "record": "header",
+    "reason": "The language switch is a link between the two routes"
+  },
+  {
+    "kind": "missing",
+    "text": "Lato 글꼴은 SIL Open Font License 1.1을 따릅니다",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "added",
+    "text": "글꼴 라이선스 · S-Core Dream",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "added",
+    "text": "Geist OFL",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/fonts/LICENSE-S-Core-Dream.txt",
+    "label": "글꼴 라이선스 · S-Core Dream",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/fonts/OFL-Geist.txt",
+    "label": "Geist OFL",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The kit shows its bundled font notice and licence links; Lato is no longer shipped"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#main",
+    "label": "본문으로 건너뛰기",
+    "lang": "ko",
+    "record": "skip",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#main",
+    "label": "본문으로 건너뛰기",
+    "lang": "ko",
+    "record": "skip",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "missing",
+    "text": "Janghun Kim and Sungkil Lee · 성균관대학교, 대한민국 수원",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "Janghun Kim",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "Sungkil Lee",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "added",
+    "text": "성균관대학교, 대한민국 수원",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The kit lists authors and affiliation separately"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://doi.org/10.1145/3592108",
+    "label": "ACM Transactions on Graphics 42(4), Article 86, 2023년 8월 (SIGGRAPH 2023)",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The venue link precedes the title in the kit hero"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#bibtex",
+    "label": "BibTeX",
+    "lang": "ko",
+    "record": "top",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://janghunn.github.io/pvhv/#reimplementation",
+    "label": "자세히",
+    "lang": "ko",
+    "record": "top",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://doi.org/10.1145/3592108",
+    "label": "ACM Transactions on Graphics 42(4), Article 86, 2023년 8월 (SIGGRAPH 2023)",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The venue link precedes the title in the kit hero"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#bibtex",
+    "label": "BibTeX",
+    "lang": "ko",
+    "record": "top",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#reimplementation",
+    "label": "자세히",
+    "lang": "ko",
+    "record": "top",
+    "reason": "Same-page fragment follows the Korean page to /pvhv/ko/"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "button",
+    "label": "Switch to dark theme",
+    "lang": "en",
+    "record": "header",
+    "reason": "The kit theme toggle takes its accessible name from its visible text and exposes its state with aria-pressed"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "button",
+    "label": "다크 테마로 전환",
+    "lang": "ko",
+    "record": "header",
+    "reason": "The kit uses the visible state name 다크 테마 and exposes selection with aria-pressed"
+  },
+  {
+    "kind": "missing",
+    "text": "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see the captions and the repository README.",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "Scene models: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0); see Scene credits and the repository README.",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/#credits",
+    "label": "Scene credits",
+    "lang": "en",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping.",
+    "lang": "en",
+    "record": "top",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "The caption disclaimer repeats the hero notice"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping.",
+    "lang": "en",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "section",
+    "label": "Takeaway",
+    "lang": "en",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "added",
+    "text": "The interactive demo loads when you scroll here.",
+    "state": "rendered",
+    "lang": "en",
+    "record": "demo",
+    "reason": "The visible-load demo displays its waiting notice before mounting"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Re-implementation (2026), not the code used for the paper's experiments.",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "added",
+    "text": "Scene credits",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "The teaser and both Results figures use these scenes.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017 version by Morgan McGuire, Guedis Cardenas, Michael Mara and Nicholas Hull; from Morgan McGuire's Computer Graphics Archive; licensed CC BY 3.0.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; released in the NVIDIA ORCA collection; via Morgan McGuire's Computer Graphics Archive; licensed CC BY 4.0.",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "en",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "다크 테마",
+    "lang": "ko",
+    "record": "header",
+    "reason": "The pressed-state toggle uses the published Korean term for dark theme"
+  },
+  {
+    "kind": "missing",
+    "text": "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. 캡션과 저장소 README를 참고하세요.",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "장면 모델: San Miguel 2.0 (CC BY 3.0), Amazon Lumberyard Bistro (CC BY 4.0), Chess Set by Riley Queen, Poly Haven (CC0 1.0)입니다. 장면 모델 출처와 저장소 README를 참고하세요.",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://janghunn.github.io/pvhv/ko/#credits",
+    "label": "장면 모델 출처",
+    "lang": "ko",
+    "record": "footer",
+    "reason": "The footer pointer now links to the shared #credits section"
+  },
+  {
+    "kind": "added",
+    "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다.",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "The caption disclaimer repeats the hero notice"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "overview/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다.",
+    "lang": "ko",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "aria-label-missing",
+    "tag": "section",
+    "label": "요약",
+    "lang": "ko",
+    "record": "takeaway",
+    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+  },
+  {
+    "kind": "added",
+    "text": "이 위치까지 스크롤하면 인터랙티브 데모를 불러옵니다.",
+    "state": "rendered",
+    "lang": "ko",
+    "record": "demo",
+    "reason": "The visible-load demo displays its waiting notice before mounting"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "results/figure[1]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "missing",
+    "text": "재구현(2026)이며, 논문 실험에 쓰인 코드가 아닙니다.",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "The caption disclaimer repeats the Results note"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "link-missing",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "results/figure[2]",
+    "reason": "Figure credits gathered into #credits without changing the credit text or links"
+  },
+  {
+    "kind": "added",
+    "text": "장면 모델 출처",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "티저 그림과 두 결과 그림에 이 장면을 사용했습니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "San Miguel 2.0 © Guillermo M. Leal Llaguno (Evolución Visual); 2017년 버전: Morgan McGuire, Guedis Cardenas, Michael Mara, Nicholas Hull; Morgan McGuire's Computer Graphics Archive 제공; CC BY 3.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "added",
+    "text": "Amazon Lumberyard Bistro © 2017 Amazon Lumberyard; NVIDIA ORCA collection에 공개되었으며 Morgan McGuire's Computer Graphics Archive를 통해 제공됩니다. CC BY 4.0 라이선스입니다.",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://casual-effects.com/data/",
+    "label": "Morgan McGuire's Computer Graphics Archive",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/3.0/",
+    "label": "CC BY 3.0",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://developer.nvidia.com/orca/amazon-lumberyard-bistro",
+    "label": "NVIDIA ORCA collection",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  },
+  {
+    "kind": "link-added",
+    "href": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "CC BY 4.0",
+    "lang": "ko",
+    "record": "credits",
+    "reason": "The teaser and both results figures share one attribution list in #credits"
+  }
+]

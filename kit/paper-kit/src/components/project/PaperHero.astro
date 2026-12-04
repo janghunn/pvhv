@@ -1,0 +1,43 @@
+---
+import Button from '../Button.astro'
+import type { Paper } from '../../lib/content'
+import { withBase } from '../../lib/url'
+import Rich from './Rich.astro'
+
+interface Props { paper: Paper }
+const { paper } = Astro.props
+---
+<section id="top" aria-label={paper.heroLabel} class="pk-card space-y-5 bg-surface p-6 md:p-8">
+  {paper.venueHref
+    ? <a class="pk-venue underline" href={withBase(paper.venueHref)}>{paper.venue}</a>
+    : <p class="pk-venue">{paper.venue}</p>}
+  <h1 class="text-3xl leading-tight font-semibold text-balance lg:text-4xl">
+    {paper.brand && <><span class="text-accent-text">{paper.brand}</span>{' '}</>}{paper.title}
+  </h1>{paper.takeaway && (
+    <p id={paper.takeaway.id} class="pk-hero-takeaway pk-prose text-lg" style="color: var(--color-text)">{paper.takeaway.text}</p>
+  )}
+  <div>
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 font-medium">
+      {paper.authors.map(({ name, mark }) => <li>{name}{mark !== undefined && <sup>{mark}</sup>}</li>)}
+    </ul>
+    <p class="mt-2 text-sm text-text-muted">
+      {paper.affiliation.mark !== undefined && <><sup>{paper.affiliation.mark}</sup>{' '}</>}{paper.affiliation.name}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {paper.links.map(({ href, label }, index) => <Button {href} primary={index === 0}>{label}</Button>)}
+  </div>
+  {paper.notice && <p class="pk-paper-rich text-sm text-text-muted"><Rich value={paper.notice} /></p>}
+</section>
+<style>
+  .pk-venue {
+    display: inline-block;
+    padding: var(--spacing-1) var(--spacing-3);
+    border-radius: var(--radius-card);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+</style>

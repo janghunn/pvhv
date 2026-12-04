@@ -1,0 +1,57 @@
+---
+import '../styles/global.css'
+import SiteHeader from '../components/SiteHeader.astro'
+import SiteFooter from '../components/SiteFooter.astro'
+import { content, type Lang } from '../lib/content'
+import { withBase } from '../lib/url'
+
+interface Props {
+  lang: Lang
+  title: string
+  description: string
+  route: '/' | `/${string}/`
+  nav?: { href: string, label: string }[]
+  mainId?: string
+  twin?: string
+  homeHref?: string
+  footerLines?: string[]
+}
+const { lang, title, description, route, nav = [], mainId = 'content', twin, homeHref, footerLines } = Astro.props
+const ui = content.ui[lang]
+const en = route
+const ko = '/ko' + route
+if (twin !== undefined && (typeof twin !== 'string' || !twin.startsWith('/') || /\/\/|[\s#\\\u0000-\u001f\u007f]/u.test(twin))) {
+  throw new Error('twin must be a root-relative path with an optional query')
+}
+---
+<!doctype html>
+<html lang={lang} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <slot name="head" />
+    <script is:inline>
+      const requested = new URLSearchParams(location.search).get('theme')
+      let saved
+      try { saved = localStorage.getItem('paper-kit-theme') } catch {}
+      const valid = value => value === 'light' || value === 'dark'
+      document.documentElement.dataset.theme = valid(requested) ? requested : valid(saved) ? saved
+        : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" hreflang="en" href={withBase(en)} />
+    <link rel="alternate" hreflang="ko" href={withBase(ko)} />
+    <link rel="preload" href={withBase('/fonts/Geist-Variable.woff2')} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-20 pk-pill" href={'#' + mainId}>
+      {ui.skip}
+    </a>
+    <SiteHeader {lang} {nav} {homeHref} twin={withBase(twin ?? (lang === 'en' ? ko : en))} />
+    <main id={mainId} class="pk-frame space-y-12 pt-8 pb-12 lg:space-y-20 lg:pt-12 lg:pb-20">
+      <slot />
+    </main>
+    <SiteFooter {ui} lines={footerLines} />
+  </body>
+</html>

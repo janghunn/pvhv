@@ -1,0 +1,73 @@
+---
+import { withBase } from '../lib/url'
+import type { Project, UI } from '../lib/content'
+
+interface Props { images: Project['compare'], ui: UI['compare'] }
+const { images, ui } = Astro.props
+const sizes = '(max-width: 1184px) calc(100vw - 2rem), 72rem'
+---
+<pk-compare data-pk="compare" class="pk-card block overflow-hidden bg-surface">
+  <div class="compare-frame relative bg-surface-sunken" style={{
+    '--pk-position': '50%',
+    '--pk-compare-ratio': images.baseline.width + ' / ' + images.baseline.height,
+  }}>
+    <img class="absolute inset-0 h-full w-full object-cover" src={withBase(images.baseline.src)} srcset={`${withBase(images.baseline.src)} 800w, ${withBase(images.baseline.large)} 1600w`}
+      {sizes} width={images.baseline.width} height={images.baseline.height} alt={images.baseline.alt}
+      loading="eager" fetchpriority="low" />
+    <img class="compare-top absolute inset-0 h-full w-full object-cover" data-pk="compare-top"
+      src={withBase(images.ours.src)} srcset={`${withBase(images.ours.src)} 800w, ${withBase(images.ours.large)} 1600w`}
+      {sizes} width={images.ours.width} height={images.ours.height} alt={images.ours.alt}
+      loading="eager" fetchpriority="low" />
+    <div class="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2" aria-hidden="true">
+      <span class="rounded-full border border-border-strong bg-surface px-3 py-1 text-sm font-semibold text-accent-text">{ui.ours}</span>
+      <span class="rounded-full border border-border-strong bg-surface px-3 py-1 text-sm font-semibold text-compare-text">{ui.baseline}</span>
+    </div>
+    <input class="compare-range absolute inset-0 h-full w-full" type="range" min="0" max="100" step="1" value="50"
+      aria-label={ui.label} aria-valuetext={`${ui.ours} 50%, ${ui.baseline} 50%`}
+      data-ours={ui.ours} data-baseline={ui.baseline} data-pk="compare-range" />
+    <span class="compare-handle pointer-events-none absolute inset-0" aria-hidden="true">
+      <span class="compare-knob grid place-items-center rounded-full border border-border-strong bg-surface font-bold">↔</span>
+    </span>
+  </div>
+</pk-compare>
+<style>
+  .compare-frame { aspect-ratio: var(--pk-compare-ratio); }
+  .compare-top { clip-path: inset(0 calc(100% - var(--pk-position)) 0 0); }
+  .compare-range { margin: 0; opacity: 0; cursor: ew-resize; }
+  .compare-handle::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: var(--pk-position);
+    border-inline-start: var(--border-selected) solid var(--color-border-selected);
+  }
+  .compare-knob {
+    position: absolute;
+    inset-block-start: 50%;
+    left: clamp(var(--size-target-web) / 2, var(--pk-position), 100% - var(--size-target-web) / 2);
+    transform: translate(-50%, -50%);
+    width: var(--size-target-web);
+    height: var(--size-target-web);
+  }
+  .compare-range:focus-visible + .compare-handle .compare-knob {
+    outline: var(--border-selected) solid var(--color-focus);
+    outline-offset: calc(-2 * var(--border-selected));
+  }
+</style>
+<script>
+  class CompareSlider extends HTMLElement {
+    constructor() {
+      super()
+      const update = () => {
+        const range = this.querySelector<HTMLInputElement>('[data-pk="compare-range"]')
+        if (!range) return
+        const value = range.valueAsNumber
+        range.parentElement?.style.setProperty('--pk-position', value + '%')
+        range.setAttribute('aria-valuetext', `${range.dataset.ours} ${value}%, ${range.dataset.baseline} ${100 - value}%`)
+      }
+      this.addEventListener('input', update)
+      queueMicrotask(update)
+    }
+  }
+  customElements.define('pk-compare', CompareSlider)
+</script>

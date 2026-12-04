@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { content, paperIdConflict, type Lang, type Paper } from '../../lib/content'
+import { renderRich } from '../../lib/rich'
+import { withBase } from '../../lib/url'
+import BibtexCopy from '../BibtexCopy.astro'
+import Section from '../Section.astro'
+import PaperFigure from './PaperFigure.astro'
+import PaperHero from './PaperHero.astro'
+import Rich from './Rich.astro'
+
+interface Props {
+  lang: Lang
+  paper: Paper
+  route: '/' | `/${string}/`
+  mainId?: string
+  twin?: string
+}
+const { lang, paper, route, mainId, twin } = Astro.props
+const conflict = paperIdConflict(paper, mainId)
+if (conflict) throw new Error(conflict)
+const ui = content.ui[lang]
+const nav = paper.sections.flatMap(block => block.nav ? [{ href: '#' + block.id, label: block.nav }] : [])
+const firstFigureBlock = paper.sections.findIndex(block =>
+  block.kind === 'figure' || (block.kind === 'section' && block.items.some(item => item.type === 'figure')))
+const footerLines = paper.footer?.map(renderRich)
+
+function visibleMountScript(id: string) {
+  const mountId = JSON.stringify(id).replaceAll('<', '\\u003c')
+  return `(() => {
+    const mount = document.getElementById(${mountId});
+    if (!mount) return;
+    const { src, pending } = mount.dataset;
+    if (pending !== undefined) {
+      mount.querySelector(':scope > .slot-box > p').textContent = pending;
+    }
+    function insert() {
+      const script = document.createElement('script');
+      script.src = src;
+      document.body.append(script);
+    }
+    if (typeof IntersectionObserver !== 'function') {
+      insert();
+      return;
+    }
+    let inserted = false;
+    const observer = new IntersectionObserver(entries => {
+      if (inserted || !entries.some(entry => entry.isIntersecting)) return;
+      inserted = true;
+      observer.disconnect();
+      insert();
+    }, { rootMargin: '100% 0px' });
+    observer.observe(mount);
+  })();`
+}
+---
+<BaseLayout {lang} {route} {mainId} {twin} {nav} {footerLines}
+  title={paper.title} description={paper.description} homeHref="#top">
+  <slot name="head" slot="head" />
+  <PaperHero {paper} />
+  {paper.sections.map((block, blockIndex) => {
+    const first = blockIndex === firstFigureBlock
+    switch (block.kind) {
+      case 'figure':
+        return <section id={block.id} aria-label={block.label}>
+          <PaperFigure figure={block.figure} zoomLabels={ui.zoom} {first} />
+        </section>
+      case 'band':
+        return <section id={block.id} aria-label={block.label} class="pk-paper-band pk-paper-rich text-lg">
+          <Rich value={block.text} />
+        </section>
+      case 'abstract':
+        return <section id={block.id} aria-labelledby={block.id + '-heading'} class="pk-card bg-surface p-6">
+          <details open={block.open}>
+            <summary><h2 id={block.id + '-heading'} class="pk-abstract-heading text-2xl leading-tight font-semibold">{block.title}</h2></summary>
+            <p class="pk-prose mt-3" lang={block.textLang !== lang ? block.textLang : undefined}>{block.text}</p>
+            {block.translation && <div lang={block.translation.lang} class="pk-prose mt-3 space-y-3">
+              <p class="text-sm text-text-muted">{block.translation.note}</p>
+              <p>{block.translation.text}</p>
+            </div>}
+          </details>
+        </section>
+      case 'section': {
+        const firstFigureItem = first ? block.items.findIndex(item => item.type === 'figure') : -1
+        return <Section id={block.id} title={block.title}>
+          {block.items.map((item, itemIndex) => {
+            switch (item.type) {
+              case 'paragraph':
+                return <p class="pk-prose pk-paper-rich"><Rich value={item.text} /></p>
+              case 'note':
+                return <p class="pk-paper-rich text-sm text-text-muted"><Rich value={item.text} /></p>
+              case 'bullets':
+                return <ul class="pk-paper-bullets pk-prose pk-paper-rich space-y-2">
+                  {item.items.map(value => <li><Rich {value} /></li>)}
+                </ul>
+              case 'figure':
+                return <PaperFigure figure={item.figure} zoomLabels={ui.zoom} first={itemIndex === firstFigureItem} />
+              case 'mount': {
+                const visible = item.load === 'visible'
+                return <>
+                  <div id={item.id} class="space-y-3" data-src={visible ? withBase(item.script) : undefined}
+                    data-pending={visible ? item.pending : undefined}>
+                    <div class="slot-box pk-mount-fallback" role="note"><p>{item.fallback}</p></div>
+                    {item.note && <p class="text-sm text-text-muted">{item.note}</p>}
+                  </div>
+                  {visible
+                    ? <script is:inline set:html={visibleMountScript(item.id)}></script>
+                    : <><script is:inline src={withBase(item.script)} defer></script>{' '}</>}
+                </>
+              }
+            }
+          })}
+        </Section>
+      }
+      case 'bibtex':
+        return <Section id={block.id} title={block.title}><BibtexCopy bibtex={paper.bibtex} ui={ui.copy} /></Section>
+    }
+  })}
+</BaseLayout>
+<style>
+  .pk-paper-band {
+    padding: var(--spacing-5);
+    border-radius: var(--radius-card);
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-text);
+  }
+  .pk-abstract-heading { display: inline; }
+  .pk-paper-bullets { list-style: disc; padding-inline-start: var(--spacing-5); }
+  .pk-mount-fallback {
+    padding: var(--spacing-5);
+    border: var(--border-hairline) solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+  }
+  :global(.pk-paper-rich a) { color: var(--color-accent-text); text-decoration: underline; }
+</style>

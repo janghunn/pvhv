@@ -1,0 +1,102 @@
+---
+import { withBase } from '../../lib/url'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Section from '../Section.astro'
+import Button from '../Button.astro'
+import BibtexCopy from '../BibtexCopy.astro'
+import { content, cvSectionIds, type Lang, type CV } from '../../lib/content'
+
+interface Props { lang: Lang, cv: CV, route: '/' | `/${string}/`, mainId?: string, twin?: string }
+const { lang, cv, route, mainId, twin } = Astro.props
+const ui = content.ui[lang]
+const sections = (cv.sections ?? cvSectionIds.filter(id => cv[id] !== undefined)).map(id => {
+  const label = ui.sections[id]
+  if (!label) throw new Error(`content/ui.${lang}.json:sections.${id}: Missing label for CV section "${id}"`)
+  return { id, label }
+})
+const nav = cv.sections && sections.map(({ id, label }) => ({ href: '#' + id, label }))
+const pill = 'inline-block rounded-full bg-accent-subtle px-3 py-1 text-sm text-accent-text'
+---
+<BaseLayout {lang} {route} {mainId} {nav} {twin} title={cv.person.name + ' · ' + ui.cv} description={cv.description ?? cv.bio}>
+  <slot name="head" slot="head" />
+  <div class="cv-column mx-auto space-y-10">
+    <section id="top" class="space-y-4">
+      <h1 class="text-3xl leading-tight font-semibold lg:text-4xl">{cv.person.name}</h1>
+      {cv.headline && <p class="text-lg">{cv.headline}</p>}
+      <p class="text-lg text-text-muted">{cv.role ? cv.role + ' · ' + cv.affiliation : cv.affiliation}</p>
+      {cv.location && <p class="text-text-muted">{cv.location}</p>}
+      <div class="flex flex-wrap gap-2">
+        {cv.links.map(link => <Button href={link.href}>{link.label}</Button>)}
+      </div>
+      {!cv.about && <p class="pk-prose">{cv.bio}</p>}
+    </section>
+    {sections.map(({ id, label }) => (
+      <div class="border-t border-border-strong pt-8">
+        <Section {id} title={label}>
+          {id === 'about' ? cv.about && <>
+            <p class="pk-prose">{cv.bio}</p>
+            <ul class="flex flex-wrap gap-2" aria-label={cv.about.label}>
+              {cv.about.tags.map(tag => <li class={pill}>{tag}</li>)}
+            </ul>
+          </> : id === 'publications' ? <>
+            {cv.publicationsNote && <p class="text-sm text-text-muted">{cv.publicationsNote}</p>}
+            <ul class="space-y-6">
+              {cv.publications.map(paper => (
+                <li id={'publication-' + paper.id} class:list={[
+                  paper.thumbnail && 'grid gap-4', 'border-b border-border-strong pb-6 last:border-b-0',
+                  paper.thumbnail && 'sm:grid-cols-4',
+                ]}>
+                  {paper.thumbnail && <img class="w-32 rounded-card sm:w-full" src={withBase(paper.thumbnail.src)}
+                    srcset={`${withBase(paper.thumbnail.src)} 800w, ${withBase(paper.thumbnail.large)} 1600w`}
+                    sizes="(max-width: 639px) 8rem, 12rem" width={paper.thumbnail.width}
+                    height={paper.thumbnail.height} alt={paper.thumbnail.alt} loading="lazy" decoding="async" />}
+                  <div class:list={['min-w-0 space-y-2', paper.thumbnail && 'sm:col-span-3']}>
+                    {paper.venueTag && <p class={pill}>{paper.venueTag}</p>}
+                    <h3 class="text-lg leading-tight font-semibold" lang={paper.titleLang === lang ? undefined : paper.titleLang}>{paper.title}</h3>
+                    <p class="text-sm text-text-muted">{paper.authors.map((person, index) => (
+                      <span class:list={{ 'font-semibold': person.id === cv.person.id }}>{person.name}{index < paper.authors.length - 1 ? ', ' : ''}</span>
+                    ))}</p>
+                    <p class={paper.venueTag ? 'text-sm text-text-muted' : pill}>{paper.venue}</p>
+                    <div class="publication-actions flex flex-wrap items-start gap-2 [&>a]:max-w-full [&>a]:wrap-anywhere">
+                      {paper.links.map(link => <Button href={link.href}>{link.label}</Button>)}
+                      {paper.bibtex && <details class="min-w-0 grow">
+                        <summary class="pk-pill max-w-full wrap-anywhere">{ui.sections.bibtex}</summary>
+                        <div class="mt-3"><BibtexCopy bibtex={paper.bibtex} ui={ui.copy} /></div>
+                      </details>}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </> : id === 'software' ? cv.software && (
+            <ul class="space-y-6">
+              {cv.software.map(entry => (
+                <li class="min-w-0 space-y-2">
+                  {entry.tag && <p class={pill}>{entry.tag}</p>}
+                  <h3 class="text-lg leading-tight font-semibold" lang={entry.titleLang === lang ? undefined : entry.titleLang}>{entry.title}</h3>
+                  <p class="pk-prose">{entry.description}</p>
+                  <div class="flex flex-wrap gap-2">
+                    {entry.links.map(link => <Button href={link.href}>{link.label}</Button>)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul class="space-y-4">
+              {cv[id]?.map(entry => (
+                <li>
+                  <h3 class="font-semibold">{entry.title}</h3>
+                  <p class="text-sm text-text-muted">{entry.date} · {entry.detail}</p>
+                  {entry.details?.map(detail => <p class="text-sm text-text-muted">{detail}</p>)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+    ))}
+  </div>
+</BaseLayout>
+<style>
+  .cv-column { max-width: 52rem; }
+</style>

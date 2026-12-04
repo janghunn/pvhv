@@ -1,0 +1,15 @@
+---
+import { withBase } from '../lib/url'
+import type { Lang, Project } from '../lib/content'
+
+interface Props { figure: Project['method'], lang: Lang }
+const { figure, lang } = Astro.props
+---
+<figure data-pk="figure" class="pk-card overflow-hidden bg-surface">
+  <img class="w-full" src={withBase(figure.src)} srcset={`${withBase(figure.src)} 800w, ${withBase(figure.large)} 1600w`}
+    sizes="(max-width: 1184px) calc(100vw - 2rem), 72rem"
+    width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" decoding="async" />
+  <figcaption class="px-5 py-4 text-sm text-text-muted">
+    <strong>{lang === 'ko' ? '그림' : 'Figure'} {figure.number}.</strong> {figure.caption}
+  </figcaption>
+</figure>

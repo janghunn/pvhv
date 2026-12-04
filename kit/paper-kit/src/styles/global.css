@@ -1,0 +1,91 @@
+@import "tailwindcss" source(none);
+@import "../../../dist/theme.css" theme(static);
+@import "../../.generated/fonts.css";
+
+@source "../";
+
+@theme {
+  --default-transition-duration: var(--duration-base);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+@layer base {
+  html { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: var(--leading-body);
+  }
+  :lang(ko) {
+    line-height: var(--leading-body-ko);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: var(--border-selected) solid var(--color-focus);
+    outline-offset: var(--border-selected);
+  }
+  button:not(:disabled), summary { cursor: pointer; }
+  input[type="range"] { accent-color: var(--color-accent); }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .pk-frame {
+    width: min(100% - 2 * var(--spacing-4), 72rem);
+    margin-inline: auto;
+  }
+  .pk-prose { max-width: 44rem; }
+  .pk-card {
+    border: var(--border-hairline) solid var(--color-border-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-raised);
+    transition: transform var(--duration-base) var(--ease-spring);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .pk-card:hover, .pk-card:focus-within {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+  }
+  .pk-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-target-web);
+    min-height: var(--size-target-web);
+    padding-inline: var(--spacing-4);
+    border: var(--border-hairline) solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+  .pk-pill:hover:not(:disabled) { text-decoration: underline; }
+  .pk-pill[aria-selected="true"], .pk-pill[aria-pressed="true"] {
+    border-width: var(--border-selected);
+    padding-inline: calc(var(--spacing-4) - var(--border-hairline));
+    border-color: var(--color-border-selected);
+    color: var(--color-accent-text);
+  }
+  .pk-primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .pk-primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: var(--duration-reduced) !important;
+    animation-delay: var(--duration-reduced) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--duration-reduced) !important;
+    transition-delay: var(--duration-reduced) !important;
+    scroll-behavior: auto !important;
+  }
+}
