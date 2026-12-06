@@ -655,6 +655,13 @@ export function readRenderedText(root, excludeFigures = false) {
       // shortcut: Reject transforms beyond positive 2D scale and translation, evaluate their geometry if audited text needs them.
       if (clipping.rotate !== 'none' ||
           (clipping.scale !== 'none' && clipping.scale.split(/\s+/).some(factor => !(parseFloat(factor) > 0)))) return false
+      if (clipping.translate !== 'none') {
+        // Computed x and y can contain spaces inside CSS math functions.
+        let components = clipping.translate
+        while (/\([^()]*\)/.test(components)) components = components.replace(/\([^()]*\)/g, '')
+        const z = components.split(/\s+/)[2]
+        if (z !== undefined && parseFloat(z) !== 0) return false
+      }
       if (clipping.transform !== 'none') {
         if (!clipping.transform.startsWith('matrix(')) return false
         const [a, b, c, d] = clipping.transform.slice(7, -1).split(',').map(Number)
@@ -669,6 +676,11 @@ export function readRenderedText(root, excludeFigures = false) {
       if (!(ancestor.offsetWidth > 0 && ancestor.offsetHeight > 0)) return false
       const sx = box.width / ancestor.offsetWidth
       const sy = box.height / ancestor.offsetHeight
+      // shortcut: Reject scaled rounded clips conservatively, evaluate corner geometry if audited text needs it.
+      if ((Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6) &&
+          [clipping.borderTopLeftRadius, clipping.borderTopRightRadius,
+            clipping.borderBottomRightRadius, clipping.borderBottomLeftRadius]
+            .some(radius => radius.split(/\s+/).some(value => parseFloat(value) !== 0))) return false
       if (clipX) {
         const edge = box.left + ancestor.clientLeft * sx
         left = Math.max(left, edge)

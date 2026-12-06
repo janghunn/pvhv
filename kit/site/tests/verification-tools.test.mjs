@@ -13,6 +13,7 @@ import {
 import { compare, readRun } from '../tools/lighthouse.mjs'
 import { staticResponse } from '../tools/serve.mjs'
 import { root } from '../vendor.mjs'
+import { readRenderedText as baselineReadRenderedText } from './fixtures/read-rendered-text-c34e93d.js'
 
 test('preview serves only the supplied publish set at /pvhv/', async () => {
   const assets = new Map(await Promise.all([
@@ -49,34 +50,15 @@ test('browser auditing rejects external network locations and malformed URLs', (
 
 const nonzeroTextRect = { left: 0, top: 0, right: 20, bottom: 10, width: 20, height: 10 }
 
-const baselineReadRenderedText = await (async () => {
-  const directory = await temporaryDirectory('pvhv-clip-baseline-')
-  try {
-    const source = join(directory, 'browser_check.mjs')
-    const output = await open(source, 'w')
-    try {
-      // Use a regular file for Git output in the socket-free sandbox.
-      const result = spawnSync('git', ['show', 'c34e93d:kit/site/tools/browser_check.mjs'],
-        { cwd: root, stdio: ['ignore', output.fd, 'inherit'] })
-      if (result.error) throw result.error
-      assert.equal(result.status, 0)
-    } finally {
-      await output.close()
-    }
-    const file = await readFile(source, 'utf8')
-    return file.match(/export (function readRenderedText[\s\S]+?)\nexport function renderedProblems/)[1]
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
-})()
-
 function textElement(tagName, ...children) {
   const element = {
     tagName,
     nodeType: 1,
     childNodes: children.map(child => typeof child === 'string' ? { nodeType: 3, data: child } : child),
     style: { display: tagName === 'SPAN' ? 'inline' : 'block', color: 'rgb(1, 2, 3)', clip: 'auto',
-      clipPath: 'none', overflowX: 'visible', overflowY: 'visible', transform: 'none', scale: 'none', rotate: 'none' },
+      clipPath: 'none', overflowX: 'visible', overflowY: 'visible', transform: 'none', scale: 'none', rotate: 'none',
+      translate: 'none', borderTopLeftRadius: '0px', borderTopRightRadius: '0px',
+      borderBottomRightRadius: '0px', borderBottomLeftRadius: '0px' },
     matches(selector) { return selector.split(', ').includes(this.tagName.toLowerCase()) },
     getClientRects() { return [nonzeroTextRect] },
     getBoundingClientRect() { return this.box ?? nonzeroTextRect },
@@ -345,6 +327,48 @@ test('rendered audit scales clip bounds in viewport coordinates and rejects unsu
       width: end - start, height: end - start }]
     assertClipAudit([{ selector: '#paper', segments: ['Clip fixture'] }], { '#paper': [outer] },
       visible ? [] : hidden, { baseline: wasVisible ? [] : hidden, label })
+  }
+})
+
+test('rendered audit rejects scaled rounded clips and retains unscaled clip behaviour', () => {
+  const segment = 'Text in a rounded corner'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  const cases = [
+    ['doubled on both axes', 200, 200, { borderTopLeftRadius: '50%' }, false],
+    ['doubled vertically', 100, 200, { borderBottomRightRadius: '10% 5%' }, false],
+    ['unscaled', 100, 100, { borderTopLeftRadius: '50%' }, true],
+    ['within scale tolerance', 100.00005, 100, { borderTopLeftRadius: '50%' }, true],
+    ['square corners', 200, 200, { borderTopLeftRadius: '0px 0%' }, true],
+  ]
+  for (const [label, width, height, radii, visible] of cases) {
+    const paragraph = textElement('P', segment)
+    paragraph.childNodes[0].rects = [{ left: 5, top: 5, right: 12, bottom: 12, width: 7, height: 7 }]
+    const clipper = textElement('DIV', paragraph)
+    clipper.box = { left: 0, top: 0, right: width, bottom: height, width, height }
+    clipper.layout = { width: 100, height: 100 }
+    Object.assign(clipper.style, {
+      overflowX: 'hidden', overflowY: 'hidden', transform: `matrix(${width / 100}, 0, 0, ${height / 100}, 0, 0)`,
+      ...radii,
+    })
+    assertClipAudit(records, { '#paper': [clipper] },
+      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label })
+  }
+})
+
+test('rendered audit rejects individual translation along the z axis', () => {
+  const segment = 'Translated text'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  for (const [translate, visible] of [
+    ['1px 2px 4px', false],
+    ['calc(12% + min(2px, 2%)) 0px -4px', false],
+    ['1px 2px 0px', true],
+    ['calc(12% + 1px) 0px', true],
+  ]) {
+    const paragraph = textElement('P', segment)
+    const outer = textElement('DIV', paragraph)
+    outer.style.translate = translate
+    assertClipAudit(records, { '#paper': [outer] },
+      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label: translate })
   }
 })
 

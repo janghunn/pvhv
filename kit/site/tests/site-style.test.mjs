@@ -116,6 +116,18 @@ test('the dark method image filter applies only on screen', () => {
   }
 })
 
+test('teaser and Results images share a loading background', () => {
+  for (const { css } of pages) {
+    const selectors = []
+    css.walkDecls('background', decl => {
+      if (decl.value === 'var(--color-surface-sunken)') {
+        selectors.push(...(decl.parent.selectors ?? []).filter(selector => selector.includes('.pk-figure-frame img')))
+      }
+    })
+    assert.deepEqual(selectors, ['#overview .pk-figure-frame img', '#results .pk-figure-frame img'])
+  }
+})
+
 test('the demo frame uses the card radius and preserves the direct mount fallback', () => {
   for (const { css, html } of pages) {
     const frame = ruleFor(css, '#demo-root')

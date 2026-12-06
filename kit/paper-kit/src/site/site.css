@@ -55,6 +55,11 @@
 }
 
 @media screen {
+  #overview .pk-figure-frame img,
+  #results .pk-figure-frame img {
+    background: var(--color-surface-sunken);
+  }
+
   :root[data-theme="dark"] #method .pk-figure-frame img {
     filter: invert(0.88) hue-rotate(180deg);
   }

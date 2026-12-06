@@ -6,6 +6,7 @@
   var requested = new URLSearchParams(location.search).get('lang');
   var suffix = location.search + location.hash;
   var redirectKey = 'pk-lang-redirect';
+  var entryKey = typeof navigation === 'undefined' ? undefined : navigation?.currentEntry?.key;
 
   try {
     var legacyTheme = localStorage.getItem('ws-theme');
@@ -29,15 +30,16 @@
     if (requested === 'ko') {
       location.replace(ko + suffix);
     } else if (requested !== 'en' && savedLanguage() === 'ko') {
-      try {
-        sessionStorage.setItem(redirectKey, JSON.stringify({ to: ko + suffix, length: history.length }));
-      } catch (error) {}
+      if (entryKey) {
+        try {
+          sessionStorage.setItem(redirectKey, JSON.stringify({ to: ko + suffix, key: entryKey }));
+        } catch (error) {}
+      }
       location.replace(ko + suffix);
     }
   } else if (path === ko || path === ko + 'index.html') {
-    // shortcut: history.length can match at the browser's cap after a cancelled redirect, use a navigation-bound marker when browsers expose one here.
-    if (requested === 'en' || (requested !== 'ko' && redirect && redirect.to === path + suffix &&
-        redirect.length === history.length && savedLanguage() === 'en')) {
+    if (requested === 'en' || (requested !== 'ko' && entryKey && redirect && redirect.to === path + suffix &&
+        redirect.key === entryKey && savedLanguage() === 'en')) {
       location.replace(en + suffix);
     }
   }
@@ -109,6 +111,11 @@
 }
 
 @media screen {
+  #overview .pk-figure-frame img,
+  #results .pk-figure-frame img {
+    background: var(--color-surface-sunken);
+  }
+
   :root[data-theme="dark"] #method .pk-figure-frame img {
     filter: invert(0.88) hue-rotate(180deg);
   }
