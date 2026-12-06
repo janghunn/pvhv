@@ -288,25 +288,6 @@ test('publish restores a stale asset edited immediately before take', async t =>
   assert.equal(await readFile(join(dir, kept, out, '_astro/old.js'), 'utf8'), 'edited')
 })
 
-test('publish puts back a copy, so a later write to the path leaves the kept file intact', async t => {
-  const dir = await fixture(t)
-  const stale = join(dir, out, '_astro/old.js')
-  const take = async (path, saved) => {
-    if (path === stale) await writeFile(path, 'edited')
-    await rename(path, saved)
-  }
-  const kept = await assertKeptError(dir, publish(dir, staged, { take }),
-    changedDuringPublish(dir, 'remove', '_astro/old.js'))
-  const retained = join(dir, kept, out, '_astro/old.js')
-  const liveInfo = await lstat(stale)
-  const keptInfo = await lstat(retained)
-  assert.notEqual(liveInfo.ino, keptInfo.ino)
-  assert.equal(liveInfo.mode, keptInfo.mode)
-  await writeFile(stale, 'later')
-  assert.equal(await readFile(retained, 'utf8'), 'edited')
-  assert.equal(await readFile(stale, 'utf8'), 'later')
-})
-
 test('publish retains a taken edit when a newer file occupies the original path', async t => {
   const dir = await fixture(t)
   const stale = join(dir, out, '_astro/old.js')

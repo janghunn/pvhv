@@ -1,6 +1,6 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFile, link, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
+import { link, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -368,10 +368,7 @@ export async function publish(root, staged, { take = rename, beforeFinalCheck = 
           return false
         })
         if (!unchanged) {
-          // Put back a copy, so a later write to the path cannot change the kept file.
-          // When the copy fails, as for a file that cannot be read, link the kept file back instead.
-          const copy = join(incoming, 'put-back')
-          await copyFile(taken, copy).then(() => link(copy, target), () => link(taken, target)).catch(() => {})
+          await link(taken, target).catch(() => {})
           throw new Error(`refusing to ${action} ${path}: it changed during publish${detail}; its bytes are at ${taken}`)
         }
       }
