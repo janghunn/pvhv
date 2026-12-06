@@ -30,16 +30,18 @@
     if (requested === 'ko') {
       location.replace(ko + suffix);
     } else if (requested !== 'en' && savedLanguage() === 'ko') {
-      if (entryKey) {
-        try {
-          sessionStorage.setItem(redirectKey, JSON.stringify({ to: ko + suffix, key: entryKey }));
-        } catch (error) {}
-      }
-      location.replace(ko + suffix);
+      var destination = ko + suffix;
+      try {
+        // shortcut: History length can match after a cancelled redirect, remove this fallback when supported browsers expose entry keys.
+        var pending = entryKey ? { to: destination, key: entryKey } : { to: destination, length: history.length };
+        sessionStorage.setItem(redirectKey, JSON.stringify(pending));
+      } catch (error) {}
+      location.replace(destination);
     }
   } else if (path === ko || path === ko + 'index.html') {
-    if (requested === 'en' || (requested !== 'ko' && entryKey && redirect && redirect.to === path + suffix &&
-        redirect.key === entryKey && savedLanguage() === 'en')) {
+    if (requested === 'en' || (requested !== 'ko' && redirect && redirect.to === path + suffix &&
+        (entryKey ? redirect.key === entryKey && redirect.length === undefined
+          : redirect.length === history.length && redirect.key === undefined) && savedLanguage() === 'en')) {
       location.replace(en + suffix);
     }
   }

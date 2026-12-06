@@ -653,8 +653,12 @@ export function readRenderedText(root, excludeFigures = false) {
       // shortcut: CSS clip shapes on audited text are rejected conservatively, evaluate their geometry if a rendered segment needs partial clipping.
       if (clipping.clip !== 'auto' || clipping.clipPath !== 'none') return false
       // shortcut: Reject transforms beyond positive 2D scale and translation, evaluate their geometry if audited text needs them.
-      if (clipping.rotate !== 'none' ||
-          (clipping.scale !== 'none' && clipping.scale.split(/\s+/).some(factor => !(parseFloat(factor) > 0)))) return false
+      if (clipping.rotate !== 'none') return false
+      if (clipping.scale !== 'none') {
+        const factors = clipping.scale.split(/\s+/)
+          .map(value => value.endsWith('%') ? parseFloat(value) / 100 : Number(value))
+        if (factors.some(factor => !(factor > 0)) || (factors[2] !== undefined && factors[2] !== 1)) return false
+      }
       if (clipping.translate !== 'none') {
         // Computed x and y can contain spaces inside CSS math functions.
         let components = clipping.translate
@@ -673,11 +677,13 @@ export function readRenderedText(root, excludeFigures = false) {
       const clipY = clippingOverflow.has(clipping.overflowY)
       if (!clipX && !clipY) continue
       const box = ancestor.getBoundingClientRect()
-      if (!(ancestor.offsetWidth > 0 && ancestor.offsetHeight > 0)) return false
-      const sx = box.width / ancestor.offsetWidth
-      const sy = box.height / ancestor.offsetHeight
-      // shortcut: Reject scaled rounded clips conservatively, evaluate corner geometry if audited text needs it.
-      if ((Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6) &&
+      const { offsetWidth, offsetHeight } = ancestor
+      if (!(offsetWidth > 0 && offsetHeight > 0)) return false
+      // shortcut: Rounding can mask scale changes of up to 0.5px, use exact layout dimensions if finer precision is needed.
+      const sx = Math.abs(box.width - offsetWidth) <= 0.5 ? 1 : box.width / offsetWidth
+      const sy = Math.abs(box.height - offsetHeight) <= 0.5 ? 1 : box.height / offsetHeight
+      // shortcut: Reject scaled rounded clips conservatively on two clipped axes, evaluate corner geometry if audited text needs it.
+      if (clipX && clipY && (Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6) &&
           [clipping.borderTopLeftRadius, clipping.borderTopRightRadius,
             clipping.borderBottomRightRadius, clipping.borderBottomLeftRadius]
             .some(radius => radius.split(/\s+/).some(value => parseFloat(value) !== 0))) return false

@@ -330,7 +330,7 @@ test('rendered audit scales clip bounds in viewport coordinates and rejects unsu
   }
 })
 
-test('rendered audit rejects scaled rounded clips and retains unscaled clip behaviour', () => {
+test('rendered audit rejects scaled rounded clips only when both axes clip', async t => {
   const segment = 'Text in a rounded corner'
   const records = [{ selector: '#paper', segments: [segment] }]
   const cases = [
@@ -338,20 +338,40 @@ test('rendered audit rejects scaled rounded clips and retains unscaled clip beha
     ['doubled vertically', 100, 200, { borderBottomRightRadius: '10% 5%' }, false],
     ['unscaled', 100, 100, { borderTopLeftRadius: '50%' }, true],
     ['within scale tolerance', 100.00005, 100, { borderTopLeftRadius: '50%' }, true],
+    ['fractional untransformed width', 100.25, 100, { transform: 'none', borderTopLeftRadius: '8px' }, true, 40],
+    ['horizontal clip only', 200, 200, {
+      overflowX: 'clip', overflowY: 'visible', borderTopLeftRadius: '50%', borderTopRightRadius: '50%',
+      borderBottomLeftRadius: '50%', borderBottomRightRadius: '50%',
+    }, true],
     ['square corners', 200, 200, { borderTopLeftRadius: '0px 0%' }, true],
   ]
-  for (const [label, width, height, radii, visible] of cases) {
-    const paragraph = textElement('P', segment)
-    paragraph.childNodes[0].rects = [{ left: 5, top: 5, right: 12, bottom: 12, width: 7, height: 7 }]
-    const clipper = textElement('DIV', paragraph)
-    clipper.box = { left: 0, top: 0, right: width, bottom: height, width, height }
-    clipper.layout = { width: 100, height: 100 }
-    Object.assign(clipper.style, {
-      overflowX: 'hidden', overflowY: 'hidden', transform: `matrix(${width / 100}, 0, 0, ${height / 100}, 0, 0)`,
-      ...radii,
+  for (const [label, width, height, overrides, visible, start = 5] of cases) {
+    await t.test(label, () => {
+      const paragraph = textElement('P', segment)
+      paragraph.childNodes[0].rects = [{ left: start, top: start, right: start + 7, bottom: start + 7, width: 7, height: 7 }]
+      const clipper = textElement('DIV', paragraph)
+      clipper.box = { left: 0, top: 0, right: width, bottom: height, width, height }
+      clipper.layout = { width: 100, height: 100 }
+      Object.assign(clipper.style, {
+        overflowX: 'hidden', overflowY: 'hidden', transform: `matrix(${width / 100}, 0, 0, ${height / 100}, 0, 0)`,
+        ...overrides,
+      })
+      assertClipAudit(records, { '#paper': [clipper] },
+        visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label })
     })
+  }
+})
+
+test('rendered audit rejects individual scale along the z axis', () => {
+  const segment = 'Scaled text'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  const paragraph = textElement('P', segment)
+  const clipper = textElement('DIV', paragraph)
+  clipper.style.overflowX = 'hidden'
+  for (const [scale, visible] of [['1 1 2', false], ['1 1 1', true], ['1 1 100%', true]]) {
+    clipper.style.scale = scale
     assertClipAudit(records, { '#paper': [clipper] },
-      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label })
+      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label: scale })
   }
 })
 

@@ -10,7 +10,7 @@ const mount = base + '/'
 const script = await readFile(join(root, 'kit/paper-kit/src/site/lang.js'), 'utf8')
 const redirectKey = 'pk-lang-redirect'
 
-function run(url, { saved = {}, session = new Map(), entryKey = 'entry-1', afterRead, target = false,
+function run(url, { saved = {}, session = new Map(), entryKey = 'entry-1', historyLength = 3, afterRead, target = false,
   blocked = false, sessionBlocked = blocked, link = true } = {}) {
   const replacements = []
   const writes = []
@@ -65,7 +65,7 @@ function run(url, { saved = {}, session = new Map(), entryKey = 'entry-1', after
     },
   }
   // Back followed by a push can leave the total history length unchanged.
-  const context = { document, location, localStorage, sessionStorage, history: { length: 3 }, URLSearchParams }
+  const context = { document, location, localStorage, sessionStorage, history: { length: historyLength }, URLSearchParams }
   if (entryKey !== null) context.navigation = { currentEntry: { key: entryKey } }
   vm.runInNewContext(script, context)
   return {
@@ -104,29 +104,34 @@ test('redirects explicit and saved preferences, including index URLs, without lo
   assert.deepEqual(run('/other/?lang=ko', { saved: { 'ws-lang': 'ko' }, link: false }).replacements, [])
 })
 
-for (const saveBeforeReplace of [true, false]) {
-  test(`English saved ${saveBeforeReplace ? 'after reading Korean and before replacing the page' :
-    'after starting the Korean redirect'} wins on arrival`, () => {
-    const suffix = '?lang=invalid&keep=%E2%98%83#results'
-    const korean = mount + 'ko/' + suffix
-    const english = mount + suffix
-    const saved = { 'ws-lang': 'ko' }
-    const session = new Map()
-    const entryKey = 'replace-entry'
-    const saveEnglish = () => run(mount + 'ko/', { saved }).click()
-    const entry = run(english, { saved, session, entryKey, afterRead(key) {
-      if (saveBeforeReplace && key === 'ws-lang') saveEnglish()
-    } })
-    assert.deepEqual(entry.replacements, [korean])
-    assert.deepEqual(JSON.parse(session.get(redirectKey)), { to: korean, key: entryKey })
-    assert.equal(saved['ws-lang'], saveBeforeReplace ? 'en' : 'ko')
-    if (!saveBeforeReplace) saveEnglish()
+for (const entryKey of ['replace-entry', null]) {
+  for (const saveBeforeReplace of [true, false]) {
+    const order = saveBeforeReplace ? 'before the replacement starts' : 'after the replacement starts'
+    const binding = entryKey ? 'a navigation entry key' : 'the history length'
+    test(`English saved ${order} wins on arrival with ${binding}`, () => {
+      const suffix = '?lang=invalid&keep=%E2%98%83#results'
+      const korean = mount + 'ko/' + suffix
+      const english = mount + suffix
+      const saved = { 'ws-lang': 'ko' }
+      const session = new Map()
+      const historyLength = 9
+      const visit = { saved, session, entryKey, historyLength }
+      const saveEnglish = () => run(mount + 'ko/', { saved }).click()
+      const entry = run(english, { ...visit, afterRead(key) {
+        if (saveBeforeReplace && key === 'ws-lang') saveEnglish()
+      } })
+      assert.deepEqual(entry.replacements, [korean])
+      const marker = entryKey ? { to: korean, key: entryKey } : { to: korean, length: historyLength }
+      assert.deepEqual(JSON.parse(session.get(redirectKey)), marker)
+      assert.equal(saved['ws-lang'], saveBeforeReplace ? 'en' : 'ko')
+      if (!saveBeforeReplace) saveEnglish()
 
-    assert.deepEqual(run(korean, { saved, session, entryKey }).replacements, [english])
-    assert.equal(session.has(redirectKey), false)
-    assert.deepEqual(run(english, { saved, session, entryKey }).replacements, [])
-    assert.deepEqual(run(korean, { saved, session, entryKey }).replacements, [])
-  })
+      assert.deepEqual(run(korean, visit).replacements, [english])
+      assert.equal(session.has(redirectKey), false)
+      assert.deepEqual(run(english, visit).replacements, [])
+      assert.deepEqual(run(korean, visit).replacements, [])
+    })
+  }
 }
 
 test('Korean arrivals discard markers for other navigations and respect explicit language pins', () => {
@@ -160,18 +165,31 @@ test('a new navigation entry stays Korean after a cancelled redirect', () => {
   }
 })
 
-test('without the Navigation API the saved Korean redirect skips the recheck', () => {
+test('the history length binds the redirect when the Navigation API provides no key', () => {
   const korean = mount + 'ko/'
-  for (const entryKey of [null, '']) {
-    const saved = { 'ws-lang': 'ko' }
-    const session = new Map()
-    assert.deepEqual(run(mount, { saved, session, entryKey }).replacements, [korean])
+  const saved = { 'ws-lang': 'en' }
+  const entryKey = ''
+  const session = new Map([[redirectKey, JSON.stringify({ to: korean, length: 3 })]])
+  assert.deepEqual(run(korean, { saved, session, entryKey }).replacements, [mount])
+  assert.equal(session.has(redirectKey), false)
+})
+
+test('Korean arrivals discard redirect markers that do not match their URL or binding', () => {
+  const korean = mount + 'ko/'
+  const saved = { 'ws-lang': 'en' }
+  const cases = [
+    [null, { to: korean, key: 'entry-1' }],
+    ['entry-1', { to: korean, length: 3 }],
+    [null, { to: korean, key: 'entry-1', length: 3 }],
+    ['entry-1', { to: korean, key: 'entry-1', length: 3 }],
+    [null, { to: korean, length: 2 }],
+    [null, { to: korean, length: '3' }],
+    [null, { to: korean + '?theme=dark#method', length: 3 }],
+  ]
+  for (const [entryKey, marker] of cases) {
+    const session = new Map([[redirectKey, JSON.stringify(marker)]])
+    assert.deepEqual(run(korean, { saved, session, entryKey }).replacements, [], JSON.stringify(marker))
     assert.equal(session.has(redirectKey), false)
-    saved['ws-lang'] = 'en'
-    session.set(redirectKey, JSON.stringify({ to: korean, key: entryKey }))
-    assert.deepEqual(run(korean, { saved, session, entryKey }).replacements, [])
-    assert.equal(session.has(redirectKey), false)
-    assert.deepEqual(run(korean + '?lang=en', { saved, session, entryKey }).replacements, [mount + '?lang=en'])
   }
 })
 
