@@ -72,11 +72,6 @@
     margin-block-end: var(--spacing-3);
   }
 
-  /* First screen: bring the teaser closer to the Korean hero. */
-  #top:lang(ko):has(+ #overview) {
-    margin-block-end: var(--spacing-6);
-  }
-
   @media (width >= 64rem) {
     #top:lang(ko) {
       padding-block: var(--spacing-5);

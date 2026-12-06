@@ -98,6 +98,12 @@ test('the shared hero margin applies when the overview immediately follows', () 
     const rule = ruleFor(css, '#top:has(+ #overview)')
     assert.equal(rule.parent.type, 'root')
     assert.equal(value(rule, 'margin-block-end'), '2.5rem')
+    const gapSelectors = []
+    css.walkDecls('margin-block-end', decl => {
+      const selectors = decl.parent.selectors ?? []
+      gapSelectors.push(...selectors.filter(selector => selector.startsWith('#top') && selector.includes('#overview')))
+    })
+    assert.deepEqual(gapSelectors, ['#top:has(+ #overview)'])
   }
 })
 
