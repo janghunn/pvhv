@@ -103,9 +103,9 @@ node kit/site/tools/browser_check.mjs --shots /tmp/pvhv-screenshots
 node kit/site/tools/lighthouse.mjs --out /tmp/pvhv-lighthouse
 ```
 
-The vendor check verifies the recorded hashes. PVHV changes four files from Studio commit `0c7c2d3`. Running `node kit/site/vendor.mjs check --studio /path/to/web-style-studio` reports `Studio mismatch` for `kit/package.json`, `kit/package-lock.json`, `kit/paper-kit/src/components/project/PaperHero.astro` and `kit/paper-kit/src/lib/content.ts`.
+The vendor check verifies the recorded hashes. The vendored files match Studio commit `a66dd43`, which ports PVHV's takeaway and PostCSS changes onto `0c7c2d3`. Running `node kit/site/vendor.mjs check --studio /path/to/web-style-studio` reports no mismatches.
 
-Before a vendor refresh, find the PVHV changes with `git log --` followed by those paths and port them to the refreshed kit. Run `node kit/site/vendor.mjs update --studio /path/to/web-style-studio --commit <sha>` to import the studio files. Apply any remaining PVHV changes, record their hashes in `kit/VENDOR.json`, install dependencies with `npm ci --prefix kit --include=dev`, and rebuild.
+Run `node kit/site/vendor.mjs update --studio /path/to/web-style-studio --commit <sha>` to import the studio files. Install dependencies with `npm ci --prefix kit --include=dev` and rebuild.
 
 ### Language and template differences
 
