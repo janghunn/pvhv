@@ -4,6 +4,7 @@
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
   "takeaway": {
     "id": "takeaway",
+    "label": "요약",
     "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다."
   },
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",

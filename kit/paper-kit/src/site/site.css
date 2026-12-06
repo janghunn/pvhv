@@ -54,6 +54,36 @@
   color: var(--color-text-muted);
 }
 
+@media screen {
+  #overview .pk-figure-frame img,
+  #results .pk-figure-frame img {
+    background: var(--color-surface-sunken);
+  }
+
+  :root[data-theme="dark"] #method .pk-figure-frame img {
+    filter: invert(0.88) hue-rotate(180deg);
+  }
+
+  /* Caption density: give Korean lines more leading and limit their length. */
+  #method:lang(ko) .pk-figure-frame p,
+  main:lang(ko) figcaption p {
+    max-inline-size: 50ic;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+
+  /* Hero whitespace: reduce the gaps between the venue, text and links. */
+  #top:lang(ko) > :not(:last-child) {
+    margin-block-end: var(--spacing-3);
+  }
+
+  @media (width >= 64rem) {
+    #top:lang(ko) {
+      padding-block: var(--spacing-5);
+    }
+  }
+}
+
 @media (width < 64rem) {
   #method .pk-figure-frame {
     row-gap: 1.5rem;

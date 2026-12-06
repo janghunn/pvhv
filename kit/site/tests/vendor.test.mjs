@@ -149,10 +149,14 @@ test('updating twice uses the same manifest and never replaces site-owned conten
   const available = spawnSync('git', ['-C', studio, 'cat-file', '-e', commit], { stdio: 'ignore' })
   if (available.status !== 0) return t.skip('studio source checkout unavailable')
   await writeFile(join(kit, 'dist/fonts.css'), 'changed')
+  let updated
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = run(dir, dir, 'kit/site/vendor.mjs', 'update', '--studio', studio, '--commit', commit)
     assert.equal(result.status, 0, result.output)
-    assert.deepEqual(await readFile(manifest), before)
+    const bytes = await readFile(manifest)
+    updated ??= bytes
+    assert.deepEqual(bytes, updated)
+    assert.equal((await checkVendor(dir, studio)).commit, commit)
     assert.deepEqual(await readFile(content), owned)
   }
 })

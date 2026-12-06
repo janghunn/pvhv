@@ -13,6 +13,7 @@ import {
 import { compare, readRun } from '../tools/lighthouse.mjs'
 import { staticResponse } from '../tools/serve.mjs'
 import { root } from '../vendor.mjs'
+import { readRenderedText as baselineReadRenderedText } from './fixtures/read-rendered-text-c34e93d.js'
 
 test('preview serves only the supplied publish set at /pvhv/', async () => {
   const assets = new Map(await Promise.all([
@@ -55,14 +56,18 @@ function textElement(tagName, ...children) {
     nodeType: 1,
     childNodes: children.map(child => typeof child === 'string' ? { nodeType: 3, data: child } : child),
     style: { display: tagName === 'SPAN' ? 'inline' : 'block', color: 'rgb(1, 2, 3)', clip: 'auto',
-      clipPath: 'none', overflowX: 'visible', overflowY: 'visible' },
+      clipPath: 'none', overflowX: 'visible', overflowY: 'visible', transform: 'none', scale: 'none', rotate: 'none',
+      translate: 'none', borderTopLeftRadius: '0px', borderTopRightRadius: '0px',
+      borderBottomRightRadius: '0px', borderBottomLeftRadius: '0px' },
     matches(selector) { return selector.split(', ').includes(this.tagName.toLowerCase()) },
     getClientRects() { return [nonzeroTextRect] },
     getBoundingClientRect() { return this.box ?? nonzeroTextRect },
-    clientLeft: 0,
-    clientTop: 0,
-    get clientWidth() { return this.getBoundingClientRect().width },
-    get clientHeight() { return this.getBoundingClientRect().height },
+    get offsetWidth() { return this.layout?.width ?? this.getBoundingClientRect().width },
+    get offsetHeight() { return this.layout?.height ?? this.getBoundingClientRect().height },
+    get clientLeft() { return this.layout?.left ?? 0 },
+    get clientTop() { return this.layout?.top ?? 0 },
+    get clientWidth() { return this.layout?.clientWidth ?? this.offsetWidth },
+    get clientHeight() { return this.layout?.clientHeight ?? this.offsetHeight },
     checkVisibility(options) {
       assert.equal(options.opacityProperty, true)
       assert.equal(options.visibilityProperty, true)
@@ -74,7 +79,7 @@ function textElement(tagName, ...children) {
   return element
 }
 
-function auditRendered(records, selectors, fallbackText = '') {
+function auditRendered(records, selectors, fallbackText = '', readText = readRenderedText) {
   const document = {
     querySelectorAll: selector => selectors[selector],
     createRange() {
@@ -85,9 +90,14 @@ function auditRendered(records, selectors, fallbackText = '') {
       }
     },
   }
-  return Array.from(vm.runInNewContext(`(${renderedProblems})(records, ${readRenderedText}, fallbackText)`, {
+  return Array.from(vm.runInNewContext(`(${renderedProblems})(records, ${readText}, fallbackText)`, {
     document, records, fallbackText, getComputedStyle: node => node.style,
   }))
+}
+
+function assertClipAudit(records, selectors, expected, { baseline = expected, label } = {}) {
+  assert.deepEqual(auditRendered(records, selectors, '', baselineReadRenderedText), baseline, label)
+  assert.deepEqual(auditRendered(records, selectors), expected, label)
 }
 
 test('rendered audit checks each figure in place and preserves the pre-mount notice', () => {
@@ -196,8 +206,8 @@ test('rendered audit rejects transparent and zero-area text in inline descendant
   link.style.color = 'rgb(1, 2, 0)'
   const paragraph = textElement('P', 'PVHVs ', link, ' peeling.')
   const records = [{ selector: '#paper', segments: ['PVHVs use peeling.'] }]
-  const audit = () => auditRendered(records, { '#paper': [paragraph] })
-  assert.deepEqual(audit(), [])
+  const selectors = { '#paper': [paragraph] }
+  assertClipAudit(records, selectors, [])
   const cases = [
     ['zero opacity / hidden visibility / skipped content', () => { link.hiddenText = true }],
     ['transparent RGB', () => { link.style.color = 'rgba(1, 2, 3, 0)' }],
@@ -214,7 +224,7 @@ test('rendered audit rejects transparent and zero-area text in inline descendant
   const visible = { ...link.style }
   for (const [label, hide] of cases) {
     hide()
-    assert.deepEqual(audit(), ['#paper: missing rendered segment "PVHVs use peeling."'], label)
+    assertClipAudit(records, selectors, ['#paper: missing rendered segment "PVHVs use peeling."'], { label })
     Object.assign(link, { style: { ...visible }, hiddenText: false, box: undefined })
     paragraph.style.clip = 'auto'
     delete link.childNodes[0].rects
@@ -227,7 +237,7 @@ test('rendered audit rejects a three-line paragraph with only the first line vis
   paragraph.style.overflowY = 'hidden'
   paragraph.childNodes[0].rects = [0, 10, 20].map(top => ({ ...nonzeroTextRect, top, bottom: top + 10 }))
   const records = [{ selector: '#paper', segments: [segment] }]
-  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }),
+  assertClipAudit(records, { '#paper': [paragraph] },
     [`#paper: missing rendered segment ${JSON.stringify(segment)}`])
 })
 
@@ -241,9 +251,9 @@ test('rendered audit accepts a fully visible paragraph, rounding and empty line 
     { ...nonzeroTextRect, top: 40, bottom: 50, right: 0, width: 0 },
   ]
   const records = [{ selector: '#paper', segments: [segment] }]
-  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }), [])
+  assertClipAudit(records, { '#paper': [paragraph] }, [])
   paragraph.box = { ...paragraph.box, bottom: 28.25, height: 28 }
-  assert.deepEqual(auditRendered(records, { '#paper': [paragraph] }),
+  assertClipAudit(records, { '#paper': [paragraph] },
     [`#paper: missing rendered segment ${JSON.stringify(segment)}`])
 })
 
@@ -255,9 +265,9 @@ test('rendered audit clips text within a horizontal scroller and leaves its capt
   caption.childNodes[0].rects = [{ ...nonzeroTextRect, left: 40, right: 60 }]
   const figure = textElement('FIGURE', frame, caption)
   const records = [{ selector: '#figure', segments: ['Inside the scroller', 'Outside the scroller'] }]
-  assert.deepEqual(auditRendered(records, { '#figure': [figure] }), [])
+  assertClipAudit(records, { '#figure': [figure] }, [])
   scrolled.childNodes[0].rects = [{ ...nonzeroTextRect, left: -4, right: 16 }]
-  assert.deepEqual(auditRendered(records, { '#figure': [figure] }),
+  assertClipAudit(records, { '#figure': [figure] },
     ['#figure: missing rendered segment "Inside the scroller"'])
 })
 
@@ -269,12 +279,222 @@ test('rendered audit checks expected BibTeX lines against their pre scrollport',
   pre.box = { ...nonzeroTextRect, bottom: 20, height: 20 }
   const section = textElement('SECTION', textElement('H2', 'BibTeX'), pre)
   const records = [{ selector: '#bibtex', segments: ['BibTeX', 'Second line'] }]
-  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }), [])
+  assertClipAudit(records, { '#bibtex': [section] }, [])
   pre.box = { ...nonzeroTextRect }
-  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }),
+  assertClipAudit(records, { '#bibtex': [section] },
     ['#bibtex: missing rendered segment "Second line"'])
   records[0].segments = ['BibTeX']
-  assert.deepEqual(auditRendered(records, { '#bibtex': [section] }), [])
+  assertClipAudit(records, { '#bibtex': [section] }, [])
+})
+
+test('rendered audit scales clip bounds in viewport coordinates and rejects unsupported transforms', () => {
+  const shrunk = 'matrix(0.5, 0, 0, 0.5, 0, 0)'
+  const hidden = ['#paper: missing rendered segment "Clip fixture"']
+  const cases = [
+    { label: 'untransformed', size: 100, start: 15, end: 80, visible: true, wasVisible: true },
+    { label: 'shrunken clipper', transform: shrunk, size: 50, start: 15, end: 48, visible: false, wasVisible: true },
+    { label: 'individual scale', scale: '0.5', size: 50, start: 15, end: 48, visible: false, wasVisible: true },
+    { label: 'shrunken ancestor', ancestor: { transform: shrunk }, size: 50, start: 15, end: 48,
+      visible: false, wasVisible: true },
+    { label: 'inside a shrunken clipper', transform: shrunk, size: 50, start: 15, end: 40,
+      visible: true, wasVisible: true },
+    // Magnification is the only corrected false rejection.
+    { label: 'inside a magnified clipper', transform: 'matrix(2, 0, 0, 2, 0, 0)', size: 200, start: 110, end: 155,
+      visible: true, wasVisible: false },
+    { label: 'reflected asymmetric borders', transform: 'matrix(-1, 0, 0, 1, 0, 0)', size: 100, start: 15, end: 35,
+      visible: false, wasVisible: true },
+    { label: 'negative individual scale', scale: '-1 1', size: 100, start: 15, end: 35,
+      visible: false, wasVisible: true },
+    { label: 'rotated ancestor', ancestor: { rotate: '30deg' }, size: 100, start: 15, end: 35,
+      visible: false, wasVisible: true },
+    { label: 'skewed clipper', transform: 'matrix(1, 0, 0.5, 1, 0, 0)', size: 100, start: 15, end: 35,
+      visible: false, wasVisible: true },
+    { label: '3D matrix', transform: 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 5, 1)',
+      size: 100, start: 15, end: 35, visible: false, wasVisible: true },
+    { label: 'zero layout size', layoutSize: 0, size: 100, start: 15, end: 35,
+      visible: false, wasVisible: true },
+  ]
+  for (const { label, transform = 'none', scale = 'none', ancestor, size, start, end, layoutSize = 100,
+    visible, wasVisible } of cases) {
+    const paragraph = textElement('P', 'Clip fixture')
+    const clipper = textElement('DIV', paragraph)
+    clipper.box = { left: 0, top: 0, width: size, height: size, right: size, bottom: size }
+    clipper.layout = { width: layoutSize, height: layoutSize, left: 10, top: 10, clientWidth: 80, clientHeight: 80 }
+    Object.assign(clipper.style, { transform, scale, overflowX: 'hidden', overflowY: 'hidden' })
+    const outer = textElement('SECTION', clipper)
+    Object.assign(outer.style, ancestor)
+    paragraph.childNodes[0].rects = [{ left: start, top: start, right: end, bottom: end,
+      width: end - start, height: end - start }]
+    assertClipAudit([{ selector: '#paper', segments: ['Clip fixture'] }], { '#paper': [outer] },
+      visible ? [] : hidden, { baseline: wasVisible ? [] : hidden, label })
+  }
+})
+
+test('rendered audit rejects scaled rounded clips only when both axes clip', async t => {
+  const segment = 'Text in a rounded corner'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  const cases = [
+    ['doubled on both axes', 200, 200, { borderTopLeftRadius: '50%' }, false],
+    ['doubled vertically', 100, 200, { borderBottomRightRadius: '10% 5%' }, false],
+    ['unscaled', 100, 100, { borderTopLeftRadius: '50%' }, true],
+    ['within scale tolerance', 100.00005, 100, { borderTopLeftRadius: '50%' }, true],
+    ['fractional untransformed width', 100.25, 100, { transform: 'none', borderTopLeftRadius: '8px' }, true, 40],
+    ['horizontal clip only', 200, 200, {
+      overflowX: 'clip', overflowY: 'visible', borderTopLeftRadius: '50%', borderTopRightRadius: '50%',
+      borderBottomLeftRadius: '50%', borderBottomRightRadius: '50%',
+    }, true],
+    ['square corners', 200, 200, { borderTopLeftRadius: '0px 0%' }, true],
+  ]
+  for (const [label, width, height, overrides, visible, start = 5] of cases) {
+    await t.test(label, () => {
+      const paragraph = textElement('P', segment)
+      paragraph.childNodes[0].rects = [{ left: start, top: start, right: start + 7, bottom: start + 7, width: 7, height: 7 }]
+      const clipper = textElement('DIV', paragraph)
+      clipper.box = { left: 0, top: 0, right: width, bottom: height, width, height }
+      clipper.layout = { width: 100, height: 100 }
+      Object.assign(clipper.style, {
+        overflowX: 'hidden', overflowY: 'hidden', transform: `matrix(${width / 100}, 0, 0, ${height / 100}, 0, 0)`,
+        ...overrides,
+      })
+      assertClipAudit(records, { '#paper': [clipper] },
+        visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label })
+    })
+  }
+})
+
+test('rendered audit rejects individual scale along the z axis', () => {
+  const segment = 'Scaled text'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  const paragraph = textElement('P', segment)
+  const clipper = textElement('DIV', paragraph)
+  clipper.style.overflowX = 'hidden'
+  for (const [scale, visible] of [['1 1 2', false], ['1 1 1', true], ['1 1 100%', true]]) {
+    clipper.style.scale = scale
+    assertClipAudit(records, { '#paper': [clipper] },
+      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label: scale })
+  }
+})
+
+test('rendered audit rejects individual translation along the z axis', () => {
+  const segment = 'Translated text'
+  const records = [{ selector: '#paper', segments: [segment] }]
+  for (const [translate, visible] of [
+    ['1px 2px 4px', false],
+    ['calc(12% + min(2px, 2%)) 0px -4px', false],
+    ['1px 2px 0px', true],
+    ['calc(12% + 1px) 0px', true],
+  ]) {
+    const paragraph = textElement('P', segment)
+    const outer = textElement('DIV', paragraph)
+    outer.style.translate = translate
+    assertClipAudit(records, { '#paper': [outer] },
+      visible ? [] : [`#paper: missing rendered segment ${JSON.stringify(segment)}`], { baseline: [], label: translate })
+  }
+})
+
+test('method panel screenshots require three visible diagrams with the expected canvas colour', async () => {
+  const { default: sharp } = await import('sharp')
+  const size = 80
+  async function screenshot(background, withDetail = true) {
+    const pixels = Buffer.alloc(size * size * 3, background)
+    if (withDetail) {
+      for (let y = 30; y < 50; y++) {
+        pixels.fill(background > 128 ? 30 : 225, (y * size + 30) * 3, (y * size + 50) * 3)
+      }
+    }
+    return sharp(pixels, { raw: { width: size, height: size, channels: 3 } }).png().toBuffer()
+  }
+  const light = await screenshot(250)
+  const dark = await screenshot(40)
+  const blank = await screenshot(40, false)
+  const decodeError = new Error('broken image')
+  const page = (screenshots, { count = 3, hidden = -1, broken = -1 } = {}) => ({
+    evaluate: fn => vm.runInNewContext(`(${fn})()`, {
+      scrollX: 0, scrollY: 0,
+      document: { querySelectorAll: () => Array.from({ length: count }, (_, index) => ({
+        async decode() { if (index === broken) throw decodeError },
+        naturalWidth: size,
+        getBoundingClientRect: () => ({ left: 0, top: index * size, right: size, bottom: (index + 1) * size }),
+        checkVisibility: () => index !== hidden,
+      })) },
+    }),
+    async send(method, { clip, captureBeyondViewport }) {
+      assert.equal(method, 'Page.captureScreenshot')
+      assert.equal(captureBeyondViewport, true)
+      assert.equal(clip.width, size)
+      assert.equal(clip.height, size)
+      return { data: screenshots[clip.y / size].toString('base64') }
+    },
+  })
+  await browser.checkMethodPanels(page([light, light, light]), 'light')
+  await browser.checkMethodPanels(page([dark, dark, dark]), 'dark')
+  await assert.rejects(browser.checkMethodPanels(page([], { count: 2 }), 'dark'), /Method panel image count/)
+  await assert.rejects(browser.checkMethodPanels(page([dark], { hidden: 1 }), 'dark'), /Method panel 2 image visibility/)
+  await assert.rejects(browser.checkMethodPanels(page([], { broken: 2 }), 'dark'), decodeError)
+  await assert.rejects(browser.checkMethodPanels(page([dark, light, dark]), 'dark'), /Method panel 2 canvas/)
+  await assert.rejects(browser.checkMethodPanels(page([light, light, dark]), 'light'), /Method panel 3 canvas/)
+  await assert.rejects(browser.checkMethodPanels(page([blank, dark, dark]), 'dark'), /Method panel 1 diagram detail/)
+})
+
+test('the two-tab audit resumes the held request after the English save and releases it on failure', async () => {
+  const en = 'http://127.0.0.1:8080/pvhv/'
+  const ko = en + 'ko/'
+  const english = en + '?theme=light'
+  const korean = ko + '?theme=light'
+  const saveError = new Error('English save failed')
+  for (const [scenario, failure] of [['save failed', saveError], ['wrong request', /Paused Korean request/],
+    ['wrong language', /Language saved during redirect/], ['retry']]) {
+    const operations = []
+    const saved = new Map()
+    const events = new Map()
+    const navigation = url => events.get('Page.frameNavigated')({ frame: { url } })
+    const first = {
+      events, signal: new AbortController().signal,
+      async navigate(url) { assert.equal(url, en + '?lang=en') },
+      async waitAt(url) { assert.equal(url, english) },
+      async evaluate(fn, ...args) {
+        return vm.runInNewContext(`(${fn})(...args)`, {
+          args, document: { documentElement: { lang: scenario === 'wrong language' ? 'ko' : 'en' } },
+          setTimeout(callback) { callback() },
+          location: { assign(url) {
+            assert.equal(saved.get('ws-lang'), 'ko')
+            assert.equal(url, english)
+            navigation(url)
+            events.get('Fetch.requestPaused')({
+              request: { url: scenario === 'wrong request' ? ko : korean }, requestId: 'held',
+            })
+          } },
+        })
+      },
+      async send(method, params) {
+        operations.push(method)
+        if (method === 'Fetch.enable') {
+          assert.deepEqual(params.patterns, [{ urlPattern: korean, resourceType: 'Document' }])
+        } else if (method === 'Fetch.continueRequest') {
+          assert.equal(params.requestId, 'held')
+          assert.equal(saved.get('ws-lang'), 'en')
+          navigation(korean)
+          navigation(english)
+        }
+      },
+    }
+    const second = {
+      async navigate(url) { assert.equal(url, en) },
+      async evaluate(fn) {
+        return vm.runInNewContext(`(${fn})()`, { localStorage: { setItem(key, value) {
+          if (scenario === 'save failed' && value === 'en') throw saveError
+          saved.set(key, value)
+        } } })
+      },
+    }
+    const audit = browser.checkLanguageRace(first, second, en, ko)
+    if (failure) await assert.rejects(audit, failure)
+    else await audit
+    const continued = scenario === 'wrong language' || scenario === 'retry'
+    assert.deepEqual(operations, continued ? ['Fetch.enable', 'Fetch.continueRequest', 'Fetch.disable'] :
+      ['Fetch.enable', 'Fetch.disable'])
+    assert.equal(events.size, 0)
+  }
 })
 
 test('evidence outputs refuse protected descendants in this and another checkout, including symlink aliases', async t => {

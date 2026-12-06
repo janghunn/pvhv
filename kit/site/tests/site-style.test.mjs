@@ -84,12 +84,47 @@ test('the venue link underlines on hover and keyboard focus', () => {
   }
 })
 
-test('only the hero followed by the overview has the reduced 2.5rem end margin', () => {
+test('the shared hero margin applies when the overview immediately follows', () => {
   for (const { css, html } of pages) {
-    assert.match(html, /<section id="top"[^>]*>(?:(?!<\/section>)[\s\S])*<\/section>\s*<section id="overview"/)
+    const start = html.indexOf('<section id="top"')
+    assert.ok(start >= 0)
+    let depth = 0
+    const heroEnd = [...html.slice(start).matchAll(/<\/?section\b[^>]*>/g)].find(([tag]) => {
+      depth += tag.startsWith('</') ? -1 : 1
+      return depth === 0
+    })
+    assert.ok(heroEnd)
+    assert.match(html.slice(start + heroEnd.index + heroEnd[0].length), /^\s*<section id="overview"/)
     const rule = ruleFor(css, '#top:has(+ #overview)')
     assert.equal(rule.parent.type, 'root')
     assert.equal(value(rule, 'margin-block-end'), '2.5rem')
+    const gapSelectors = []
+    css.walkDecls('margin-block-end', decl => {
+      const selectors = decl.parent.selectors ?? []
+      gapSelectors.push(...selectors.filter(selector => selector.startsWith('#top') && selector.includes('#overview')))
+    })
+    assert.deepEqual(gapSelectors, ['#top:has(+ #overview)'])
+  }
+})
+
+test('the dark method image filter applies only on screen', () => {
+  for (const { css } of pages) {
+    const rule = ruleFor(css, ':root[data-theme="dark"] #method .pk-figure-frame img')
+    assert.equal(rule.parent.name, 'media')
+    assert.equal(rule.parent.params, 'screen')
+    assert.match(value(rule, 'filter'), /invert\([^)]+\) hue-rotate\(180deg\)/)
+  }
+})
+
+test('teaser and Results images share a loading background', () => {
+  for (const { css } of pages) {
+    const selectors = []
+    css.walkDecls('background', decl => {
+      if (decl.value === 'var(--color-surface-sunken)') {
+        selectors.push(...(decl.parent.selectors ?? []).filter(selector => selector.includes('.pk-figure-frame img')))
+      }
+    })
+    assert.deepEqual(selectors, ['#overview .pk-figure-frame img', '#results .pk-figure-frame img'])
   }
 })
 

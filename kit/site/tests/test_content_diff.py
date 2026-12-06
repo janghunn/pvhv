@@ -67,7 +67,13 @@ class ContentDiffTests(unittest.TestCase):
                 hero = next(node for node in page.walk(main) if node.attrs.get('id') == 'top')
                 children = [child for child in hero.children if hasattr(child, 'attrs')]
                 heading_index = next(index for index, child in enumerate(children) if child.tag == 'h1')
-                self.assertEqual(children[heading_index + 1].attrs.get('id'), 'takeaway')
+                takeaway = children[heading_index + 1]
+                self.assertEqual((takeaway.tag, takeaway.attrs.get('id')), ('section', 'takeaway'))
+                labels = [node for node in page.walk(takeaway) if node.tag == 'h2']
+                self.assertEqual(len(labels), 1)
+                self.assertEqual(labels[0].attrs.get('id'), 'takeaway-label')
+                self.assertEqual(takeaway.attrs.get('aria-labelledby'), labels[0].attrs.get('id'))
+                self.assertEqual(page.plain(labels[0]).strip(), {'en': 'Takeaway', 'ko': '요약'}[lang])
                 nav = next(node for node in page.walk(page.document) if node.tag == 'nav')
                 self.assertFalse(any(node.attrs.get('href') == '#credits' for node in page.walk(nav)))
                 self.assertEqual(divided['credits'].text[2:], [
@@ -76,6 +82,20 @@ class ContentDiffTests(unittest.TestCase):
                 ])
                 self.assertEqual(divided['credits'].links, original['results/figure[1]'].links)
                 self.assertTrue(any(href.endswith('#credits') for href, _ in divided['footer'].links))
+
+    def test_takeaway_can_be_nested_within_the_masthead(self):
+        html = self.pages['en']
+        nested, count = re.subn(r'(<section id="takeaway"[^>]*>.*?</section>)', r'<div><div>\1</div></div>',
+                                html, count=1, flags=re.S)
+        self.assertEqual(count, 1)
+        problems, _, _ = self.audit({**self.pages, 'en': nested})
+        self.assertEqual(problems, [])
+
+    def test_takeaway_outside_the_masthead_is_rejected(self):
+        html = self.pages['en']
+        takeaway = re.search(r'<section id="takeaway"[^>]*>.*?</section>', html, re.S)[0]
+        outside = html.replace(takeaway, '', 1).replace('</main>', '<div>' + takeaway + '</div></main>', 1)
+        self.changed('en', outside, 'Expected #takeaway inside the masthead')
 
     def test_moving_the_credits_past_the_bibtex_fails(self):
         html = self.pages['en']
