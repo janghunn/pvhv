@@ -90,7 +90,7 @@ node --test kit/site/tests/*.test.mjs
 python3 -B -m unittest discover -s kit/site/tests -p 'test_*.py'
 python3 -B kit/site/checks/content_diff.py
 python3 -B kit/site/checks/publish_set.py
-node kit/site/vendor.mjs check --studio /path/to/web-style-studio
+node kit/site/vendor.mjs check
 node kit/site/build.mjs --check
 node --test demo/tests/
 python3 -B demo/payload_size.py
@@ -103,13 +103,17 @@ node kit/site/tools/browser_check.mjs --shots /tmp/pvhv-screenshots
 node kit/site/tools/lighthouse.mjs --out /tmp/pvhv-lighthouse
 ```
 
-To refresh the vendored kit, run `node kit/site/vendor.mjs update --studio /path/to/web-style-studio --commit <sha>`, install dependencies with `npm ci --prefix kit --include=dev`, and rebuild. The vendor check always verifies the recorded hashes. Pass `--studio` to compare them to the Studio Git commit.
+The vendor check verifies the recorded hashes. PVHV changes four files from Studio commit `0c7c2d3`. Running `node kit/site/vendor.mjs check --studio /path/to/web-style-studio` reports `Studio mismatch` for `kit/package.json`, `kit/package-lock.json`, `kit/paper-kit/src/components/project/PaperHero.astro` and `kit/paper-kit/src/lib/content.ts`.
+
+Before a vendor refresh, find the PVHV changes with `git log --` followed by those paths and port them to the refreshed kit. Run `node kit/site/vendor.mjs update --studio /path/to/web-style-studio --commit <sha>` to import the studio files. Apply any remaining PVHV changes, record their hashes in `kit/VENDOR.json`, install dependencies with `npm ci --prefix kit --include=dev`, and rebuild.
 
 ### Language and template differences
 
 - English is at `/pvhv/` and Korean is at `/pvhv/ko/`. With JavaScript enabled, `?lang=ko` and a saved Korean preference redirect the English route to Korean while keeping the query and fragment. `?lang=en` pins English. A direct visit to the Korean route uses Korean even with a saved English preference. Both routes are readable without JavaScript.
 - The language control links between routes and saves the choice. Switching routes reloads the demo. Language and theme changes apply in the current tab. A valid legacy `ws-theme` migrates when `paper-kit-theme` is unset.
-- The kit hero lists the authors and affiliation separately, moves the venue link above the title and places the takeaway below it at `#takeaway`. The theme control displays a text label, and the footer displays the current bundled font notice and licence links. Same-page links on the Korean route resolve under `/pvhv/ko/`. The [content-diff entries](kit/site/checks/content-diff-expected.json) account for these changes.
+- A redirect based on the saved Korean preference rechecks the preference when the Korean page loads. If another tab saved English before that check, the page returns to English with the same query and fragment. The Korean page rechecks only on arrival from that redirect.
+- The recheck uses session storage and the tab's history length. With browser storage blocked, visitors can still switch routes using the language link and explicit query parameter. The recheck requires session storage if local storage is available. At Chrome's history limit of 50 entries, typing the same Korean URL immediately after cancelling a saved-preference redirect can open English if English is now saved.
+- The kit hero lists the authors and affiliation separately, moves the venue link above the title and places the labelled takeaway below it at `#takeaway`. The label reads Takeaway in English and 요약 in Korean. The theme control displays a text label, and the footer displays the current bundled font notice and licence links. Same-page links on the Korean route resolve under `/pvhv/ko/`. The [content-diff entries](kit/site/checks/content-diff-expected.json) account for these changes.
 - The Korean captions and prose remove 11 commas under the Korean writing rule C-11. The affected spans are `레이어이며,` in the teaser alt text, `영역이며,`, `한정하며,` and `유지하고,` in the three method panel alts, `유지하지만,` in the third panel caption, `볼륨이며,` in the first method bullet, `표시하며,` in the keep/cull caption, `아니며,` and `있으며,` in the re-implementation paragraphs, and `줄이고,` and `포착하며,` in the Korean abstract. The hero and Results retain the re-implementation disclosure, so the three figures omit the repeated caption sentence.
 - With Jekyll disabled, the former `SLOTS.html` and `assets/demo/ATTRIBUTION.html` routes are retired. The [demo asset credits](docs/assets/demo/ATTRIBUTION.md) ship as Markdown.
 
@@ -122,7 +126,7 @@ To refresh the vendored kit, run `node kit/site/vendor.mjs update --studio /path
 | Keep/cull results | `assets/img/results-keep-cull.webp` | 1950:625 |
 | Warping comparison | `assets/img/results-comparison.webp` | 1950:625 |
 
-The method diagrams redraw Figs. 2 and 3(a) and Sec. 4.1/Fig. 7 of the paper. The panels retain their English lettering, white backgrounds, diagram colours and bilingual captions and alt text. The teaser shows the San Miguel courtyard and both results figures compare San Miguel with Bistro. The page gathers both model credits in `#credits` after Results and links to that section from the footer.
+The method diagrams redraw Figs. 2 and 3(a) and Sec. 4.1/Fig. 7 of the paper. The panels have English lettering and bilingual captions and alt text. Light mode and print show the original diagram colours on white backgrounds. Dark mode filters the panels on screen to invert lightness while keeping the hues. The teaser shows the San Miguel courtyard and both results figures compare San Miguel with Bistro. The page gathers both model credits in `#credits` after Results and links to that section from the footer.
 
 The page loads `assets/js/demo.js` as the demo nears the viewport. The script replaces the direct `.slot-box` child of `#demo-root` with the WebGL2 demo or a localized fallback. The demo includes a CC0 chess set and a procedural blocks scene, with attribution and the re-implementation label. Drag the demo view or Tab to the canvas and use the arrow keys. WebGL2, floating-point render targets and four draw buffers are required. See [demo controls and checks](demo/README.md).
 

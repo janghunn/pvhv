@@ -201,7 +201,7 @@ class Page:
             if name == 'top':
                 masthead = node
             if name == 'takeaway' and not self.published:
-                if masthead is None or node not in masthead.children:
+                if masthead is None or node not in self.walk(masthead):
                     problems.append('Expected #takeaway inside the masthead')
                 continue  # Its text belongs to the new #top record.
             if name == 'main':

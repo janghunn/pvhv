@@ -4,6 +4,7 @@
   "title": "Potentially Visible Hidden-Volume Rendering for Multi-View Warping",
   "takeaway": {
     "id": "takeaway",
+    "label": "Takeaway",
     "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping."
   },
   "description": "This paper presents the model and rendering algorithm of Potentially Visible Hidden Volumes (PVHVs) for multi-view image warping.",

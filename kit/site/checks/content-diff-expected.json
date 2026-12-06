@@ -452,6 +452,13 @@
   },
   {
     "kind": "added",
+    "text": "Takeaway",
+    "lang": "en",
+    "record": "top",
+    "reason": "The takeaway label is restored as a visible heading in the hero"
+  },
+  {
+    "kind": "added",
     "text": "PVHVs mark what is hidden at the source view but may become visible within a bound of novel views — so depth peeling keeps only the fragments that can matter after warping.",
     "lang": "en",
     "record": "top",
@@ -500,7 +507,7 @@
     "label": "Takeaway",
     "lang": "en",
     "record": "takeaway",
-    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+    "reason": "The takeaway section uses aria-labelledby to name its visible heading"
   },
   {
     "kind": "added",
@@ -707,6 +714,13 @@
   },
   {
     "kind": "added",
+    "text": "요약",
+    "lang": "ko",
+    "record": "top",
+    "reason": "The takeaway label is restored as a visible heading in the hero"
+  },
+  {
+    "kind": "added",
     "text": "잠재적 가시 은닉 볼륨(PVHV)은 원본 시점에서 숨겨져 있지만 새 시점 범위 안에서 보일 수 있는 영역을 나타냅니다. 따라서 깊이 필링은 워핑 후에 필요할 수 있는 프래그먼트만 유지합니다.",
     "lang": "ko",
     "record": "top",
@@ -755,7 +769,7 @@
     "label": "요약",
     "lang": "ko",
     "record": "takeaway",
-    "reason": "The takeaway moved into the hero, replacing the standalone labelled band"
+    "reason": "The takeaway section uses aria-labelledby to name its visible heading"
   },
   {
     "kind": "added",

@@ -8,8 +8,10 @@ import { root } from '../vendor.mjs'
 
 const mount = base + '/'
 const script = await readFile(join(root, 'kit/paper-kit/src/site/lang.js'), 'utf8')
+const redirectKey = 'pk-lang-redirect'
 
-function run(url, { saved = {}, target = false, blocked = false, link = true } = {}) {
+function run(url, { saved = {}, session = new Map(), historyLength = 1, afterRead, target = false,
+  blocked = false, sessionBlocked = blocked, link = true } = {}) {
   const replacements = []
   const writes = []
   const origin = 'https://example.test'
@@ -38,14 +40,32 @@ function run(url, { saved = {}, target = false, blocked = false, link = true } =
   const localStorage = {
     getItem(key) {
       if (blocked) throw new Error('storage disabled')
-      return saved[key] ?? null
+      const value = saved[key] ?? null
+      afterRead?.(key)
+      return value
     },
     setItem(key, value) {
       if (blocked) throw new Error('storage disabled')
       writes.push([key, value])
+      saved[key] = value
     },
   }
-  vm.runInNewContext(script, { document, location, localStorage, URLSearchParams })
+  const sessionStorage = {
+    getItem(key) {
+      if (sessionBlocked) throw new Error('session storage disabled')
+      return session.get(key) ?? null
+    },
+    setItem(key, value) {
+      if (sessionBlocked) throw new Error('session storage disabled')
+      session.set(key, value)
+    },
+    removeItem(key) {
+      if (sessionBlocked) throw new Error('session storage disabled')
+      session.delete(key)
+    },
+  }
+  vm.runInNewContext(script, { document, location, localStorage, sessionStorage,
+    history: { length: historyLength }, URLSearchParams })
   return {
     replacements, writes,
     click(event = {}) {
@@ -61,7 +81,10 @@ function run(url, { saved = {}, target = false, blocked = false, link = true } =
 test('redirects explicit and saved preferences, including index URLs, without looping', () => {
   const ko = mount + 'ko/'
   for (const page of [mount, mount + 'index.html']) {
-    assert.deepEqual(run(page + '?lang=ko&theme=dark#method').replacements, [ko + '?lang=ko&theme=dark#method'])
+    const session = new Map([[redirectKey, JSON.stringify({ to: ko, length: 1 })]])
+    assert.deepEqual(run(page + '?lang=ko&theme=dark#method', { session }).replacements,
+      [ko + '?lang=ko&theme=dark#method'])
+    assert.equal(session.has(redirectKey), false)
     assert.deepEqual(run(page + '?lang=en', { saved: { 'ws-lang': 'ko' } }).replacements, [])
     assert.deepEqual(run(page + '?lang=KO&keep=%E2%98%83#results', { saved: { 'ws-lang': 'ko' } }).replacements,
       [ko + '?lang=KO&keep=%E2%98%83#results'])
@@ -77,6 +100,61 @@ test('redirects explicit and saved preferences, including index URLs, without lo
     assert.deepEqual(run(page + '?lang=ko').replacements, [])
   }
   assert.deepEqual(run('/other/?lang=ko', { saved: { 'ws-lang': 'ko' }, link: false }).replacements, [])
+})
+
+for (const saveBeforeReplace of [true, false]) {
+  test(`English saved ${saveBeforeReplace ? 'after reading Korean and before replacing the page' :
+    'after starting the Korean redirect'} wins on arrival`, () => {
+    const suffix = '?lang=invalid&keep=%E2%98%83#results'
+    const korean = mount + 'ko/' + suffix
+    const english = mount + suffix
+    const saved = { 'ws-lang': 'ko' }
+    const session = new Map()
+    const saveEnglish = () => run(mount + 'ko/', { saved }).click()
+    const entry = run(english, { saved, session, historyLength: 3, afterRead(key) {
+      if (saveBeforeReplace && key === 'ws-lang') saveEnglish()
+    } })
+    assert.deepEqual(entry.replacements, [korean])
+    assert.deepEqual(JSON.parse(session.get(redirectKey)), { to: korean, length: 3 })
+    assert.equal(saved['ws-lang'], saveBeforeReplace ? 'en' : 'ko')
+    if (!saveBeforeReplace) saveEnglish()
+
+    assert.deepEqual(run(korean, { saved, session, historyLength: 3 }).replacements, [english])
+    assert.equal(session.has(redirectKey), false)
+    assert.deepEqual(run(english, { saved, session, historyLength: 3 }).replacements, [])
+    assert.deepEqual(run(korean, { saved, session, historyLength: 3 }).replacements, [])
+  })
+}
+
+test('Korean arrivals discard markers for other navigations and respect explicit language pins', () => {
+  const korean = mount + 'ko/'
+  const saved = { 'ws-lang': 'en' }
+  for (const [page, value, historyLength] of [
+    [korean, JSON.stringify({ to: korean, length: 2 }), 3],
+    [korean + '?keep=1#method', JSON.stringify({ to: korean, length: 2 }), 2],
+    [korean + '?lang=ko', JSON.stringify({ to: korean + '?lang=ko', length: 2 }), 2],
+    [korean, '{', 2],
+    [korean, '', 2],
+    [korean, 'null', 2],
+    [korean, JSON.stringify({ to: korean, length: '2' }), 2],
+  ]) {
+    const session = new Map([[redirectKey, value]])
+    assert.deepEqual(run(page, { saved, session, historyLength }).replacements, [], value)
+    assert.equal(session.has(redirectKey), false)
+  }
+})
+
+test('storage errors preserve direct visits and explicit language changes', () => {
+  const saved = { 'ws-lang': 'ko' }
+  const session = new Map()
+  const korean = mount + 'ko/'
+  assert.deepEqual(run(mount, { saved, session, sessionBlocked: true }).replacements, [korean])
+  assert.equal(session.has(redirectKey), false)
+  saved['ws-lang'] = 'en'
+  session.set(redirectKey, JSON.stringify({ to: korean, length: 1 }))
+  assert.deepEqual(run(korean, { saved, session, sessionBlocked: true }).replacements, [])
+  assert.deepEqual(run(korean + '?lang=en', { saved, sessionBlocked: true }).replacements, [mount + '?lang=en'])
+  assert.deepEqual(run(mount, { saved: { 'ws-lang': 'ko' }, blocked: true }).replacements, [])
 })
 
 test('preference saves only for unmodified primary clicks without a target', () => {

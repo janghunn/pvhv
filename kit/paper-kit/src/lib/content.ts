@@ -232,6 +232,7 @@ export function paperIdConflict({ sections, takeaway }: { sections: PaperBlock[]
       generated.set(block.id + '-heading', `generated heading ID for ${block.kind} "${block.id}"`)
     }
   }
+  if (takeaway) generated.set(takeaway.id + '-label', 'generated takeaway label ID')
   if (mainId !== undefined && mainId !== 'main' && mainId !== 'content') {
     const owner = generated.get(mainId)
     if (owner) return `mainId "${mainId}" conflicts with the ${owner}`
@@ -264,7 +265,7 @@ export function paperIdConflict({ sections, takeaway }: { sections: PaperBlock[]
 
 const paper = z.strictObject({
   title: text, brand: text.optional(), heroLabel: text.optional(), description: text, venue: text, venueHref: href.optional(),
-  takeaway: z.strictObject({ id, text }).optional(),
+  takeaway: z.strictObject({ id, label: text, text: rich }).optional(),
   authors: z.array(person.extend({ mark: affiliationMark.optional() })).min(1),
   affiliation: z.strictObject({ name: text, mark: affiliationMark.optional() }),
   links: z.array(link).min(1), notice: rich.optional(), footer: z.array(rich).min(1).max(6).optional(), bibtex,
@@ -310,7 +311,8 @@ function checkParity(en: unknown, ko: unknown, path: (string | number)[] = [], i
     if (keys.length !== Object.keys(translated).filter(key => !optionalTranslation(key)).length ||
         keys.some(key => !Object.hasOwn(translated, key))) return mismatch()
     keys.forEach(key => checkParity(expected[key], translated[key], [...path, key], isPaper,
-      key === 'text' && (expected.kind === 'band' || expected.type === 'paragraph' || expected.type === 'note')))
+      key === 'text' && ((path.length === 1 && path[0] === 'takeaway') ||
+        expected.kind === 'band' || expected.type === 'paragraph' || expected.type === 'note')))
   } else {
     const key = path.at(-1)
     if (typeof en === 'string' && typeof ko === 'string') {

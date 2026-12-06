@@ -364,8 +364,10 @@ export async function withPages(cdp, audit) {
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId })
     const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true })
     const send = (method, params) => cdp.send(method, params, sessionId)
+    const events = new Map()
     const listener = ({ method, params, sessionId: source }) => {
       if (source !== sessionId) return
+      events.get(method)?.(params)
       if (method === 'Network.requestWillBeSent' || method === 'Network.webSocketCreated') {
         const url = params.request?.url ?? params.url
         if (!loopback(url)) problems.push('External request: ' + url)
@@ -413,7 +415,7 @@ export async function withPages(cdp, audit) {
       }
       await waitAt(expected)
     }
-    return { send, evaluate, waitAt, navigate, signal: cdp.signal }
+    return { send, evaluate, waitAt, navigate, signal: cdp.signal, events }
   }
 
   let auditFailed = false
@@ -481,6 +483,49 @@ async function verifyResultImages(png, boxes) {
       }
     }
     if (uniform) throw new Error(`Results image ${index + 1} is uniform in the screenshot`)
+  }
+}
+
+export async function checkMethodPanels(page, theme) {
+  const panels = await page.evaluate(async () => {
+    const images = [...document.querySelectorAll('#method .pk-figure-frame img')]
+    return Promise.all(images.map(async image => {
+      await image.decode()
+      const rect = image.getBoundingClientRect()
+      const x = Math.ceil(rect.left + scrollX)
+      const y = Math.ceil(rect.top + scrollY)
+      return { x, y, width: Math.floor(rect.right + scrollX) - x, height: Math.floor(rect.bottom + scrollY) - y,
+        visible: image.naturalWidth > 0 && image.checkVisibility({ opacityProperty: true, visibilityProperty: true }) }
+    }))
+  })
+  requireState(panels.length === 3, 'Method panel image count', panels.length)
+  const { default: sharp } = await import('sharp')
+  for (const [index, { x, y, width, height, visible }] of panels.entries()) {
+    const label = `Method panel ${index + 1}`
+    requireState(visible && x >= 0 && y >= 0 && width >= 40 && height >= 40,
+      label + ' image visibility', { x, y, width, height, visible })
+    const { data } = await page.send('Page.captureScreenshot', {
+      format: 'png', captureBeyondViewport: true, clip: { x, y, width, height, scale: 1 },
+    })
+    const png = Buffer.from(data, 'base64')
+    verifyPng(png, width, height)
+    const image = sharp(png).removeAlpha()
+    // Sample inside the rounded corner and above the first marks in the SVGs.
+    const canvas = await image.clone().extract({
+      left: Math.ceil(width * 0.05), top: Math.ceil(height * 0.025),
+      width: Math.max(1, Math.floor(width * 0.03)), height: Math.max(1, Math.floor(height * 0.02)),
+    }).raw().toBuffer()
+    requireState(canvas.every(channel => theme === 'dark' ? channel <= 80 : channel >= 240),
+      label + ' canvas for ' + theme + ' theme', [Math.min(...canvas), Math.max(...canvas)])
+    const detail = await image.extract({
+      left: Math.floor(width / 4), top: Math.floor(height / 4),
+      width: Math.floor(width / 2), height: Math.floor(height / 2),
+    }).raw().toBuffer()
+    const { channels } = await sharp(detail, { raw: {
+      width: Math.floor(width / 2), height: Math.floor(height / 2), channels: 3,
+    } }).stats()
+    requireState(channels.some(channel => channel.stdev > 5),
+      label + ' diagram detail', channels.map(channel => channel.stdev))
   }
 }
 
@@ -607,21 +652,32 @@ export function readRenderedText(root, excludeFigures = false) {
       const clipping = ancestor === element ? style : getComputedStyle(ancestor)
       // shortcut: CSS clip shapes on audited text are rejected conservatively, evaluate their geometry if a rendered segment needs partial clipping.
       if (clipping.clip !== 'auto' || clipping.clipPath !== 'none') return false
+      // shortcut: Reject transforms beyond positive 2D scale and translation, evaluate their geometry if audited text needs them.
+      if (clipping.rotate !== 'none' ||
+          (clipping.scale !== 'none' && clipping.scale.split(/\s+/).some(factor => !(parseFloat(factor) > 0)))) return false
+      if (clipping.transform !== 'none') {
+        if (!clipping.transform.startsWith('matrix(')) return false
+        const [a, b, c, d] = clipping.transform.slice(7, -1).split(',').map(Number)
+        if (!(a > 0 && d > 0 && b === 0 && c === 0)) return false
+      }
       // Only ancestors contribute clips. A BibTeX scrollport can clip its own
       // lines, while a figure's zoom frame leaves its sibling caption alone.
       const clipX = clippingOverflow.has(clipping.overflowX)
       const clipY = clippingOverflow.has(clipping.overflowY)
       if (!clipX && !clipY) continue
       const box = ancestor.getBoundingClientRect()
+      if (!(ancestor.offsetWidth > 0 && ancestor.offsetHeight > 0)) return false
+      const sx = box.width / ancestor.offsetWidth
+      const sy = box.height / ancestor.offsetHeight
       if (clipX) {
-        const edge = box.left + ancestor.clientLeft
+        const edge = box.left + ancestor.clientLeft * sx
         left = Math.max(left, edge)
-        right = Math.min(right, edge + ancestor.clientWidth)
+        right = Math.min(right, edge + ancestor.clientWidth * sx)
       }
       if (clipY) {
-        const edge = box.top + ancestor.clientTop
+        const edge = box.top + ancestor.clientTop * sy
         top = Math.max(top, edge)
-        bottom = Math.min(bottom, edge + ancestor.clientHeight)
+        bottom = Math.min(bottom, edge + ancestor.clientHeight * sy)
       }
     }
     range.selectNodeContents(text)
@@ -789,6 +845,7 @@ async function matrixPage(page, url, lang, theme, width, file, records, blocks) 
   await contrastCheck(page)
   const fonts = await paperFonts(page)
   requireState(fonts.pass, 'Rendered font glyphs', fonts)
+  await checkMethodPanels(page, theme)
   const height = file ? await capture(page, width, file) : undefined
 
   // The closed abstract details and the sr-only skip link are intentionally hidden.
@@ -801,6 +858,42 @@ async function matrixPage(page, url, lang, theme, width, file, records, blocks) 
   await zoomCheck(page, width)
   if (blocks) await demoCheck(page, lang, false, true)
   return height
+}
+
+export async function checkLanguageRace(first, second, en, ko) {
+  await first.navigate(en + '?lang=en')
+  await second.navigate(en)
+  await second.evaluate(() => localStorage.setItem('ws-lang', 'ko'))
+  const english = en + '?theme=light'
+  const korean = ko + '?theme=light'
+  let paused
+  let reachedKorean = false
+  let returnedToEnglish = false
+  first.events.set('Fetch.requestPaused', event => { paused = event })
+  first.events.set('Page.frameNavigated', ({ frame }) => {
+    if (frame.parentId) return
+    if (frame.url === korean) reachedKorean = true
+    if (frame.url === english && reachedKorean) returnedToEnglish = true
+  })
+  try {
+    try {
+      await first.send('Fetch.enable', { patterns: [{ urlPattern: korean, resourceType: 'Document' }] })
+      await first.evaluate(url => { setTimeout(() => location.assign(url), 0) }, english)
+      await waitFor(() => paused, 'the saved Korean navigation request', first.signal)
+      requireState(paused.request.url === korean, 'Paused Korean request', paused.request.url)
+      await second.evaluate(() => localStorage.setItem('ws-lang', 'en'))
+      await first.send('Fetch.continueRequest', { requestId: paused.requestId })
+    } finally {
+      first.events.delete('Fetch.requestPaused')
+      // Disabling Fetch releases any paused request on failure. Browser teardown releases it on abort.
+      if (!first.signal.aborted) await first.send('Fetch.disable')
+    }
+    await waitFor(() => returnedToEnglish, 'the English navigation after Korean', first.signal)
+    await first.waitAt(english)
+    requireState(await first.evaluate(() => document.documentElement.lang) === 'en', 'Language saved during redirect')
+  } finally {
+    first.events.delete('Page.frameNavigated')
+  }
 }
 
 async function runChecks(cdp, origin, shots, version, records, commit) {
@@ -848,6 +941,9 @@ async function runChecks(cdp, origin, shots, version, records, commit) {
     await page.evaluate(() => localStorage.setItem('ws-lang', 'ko'))
     await page.navigate(en, ko)
     await page.navigate(en + '?lang=en')
+  })
+  await check('English saved during the Korean redirect', async open => {
+    await checkLanguageRace(await open(390), await open(390), en, ko)
   })
   await visit('English twin retains theme and fragment and saves preference', ko + '?theme=dark#method',
     ko + '?theme=dark#method', async page => {
