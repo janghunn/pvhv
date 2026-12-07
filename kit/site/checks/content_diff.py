@@ -308,11 +308,12 @@ def changes(old, new, entries):
             yield dict(kind='added', text=new_pending, state='rendered')
 
 
-def compare(published, pages, facts, readme, expected):
+def compare(published, pages, facts, readme, expected, citation):
     problems, explained, exported = [], [], {}
     unused = list(expected)
     empty_record = Record('', [], [], [], [])
     citations = re.findall(r'^\x60\x60\x60bibtex\n(.*?)^\x60\x60\x60$', readme, flags=re.M | re.S)
+    approved = [citation.removesuffix('\n')]
 
     for lang, html in pages.items():
         old, new = Page(published, lang, published=True), Page(html, lang)
@@ -339,10 +340,12 @@ def compare(published, pages, facts, readme, expected):
 
         old_code = old.texts(lambda node: node.tag == 'pre' and node.attrs.get('id') == 'citation')
         new_code = new.texts(lambda node: node.tag == 'code' and node.attrs.get('data-pk') == 'bibtex-code')
-        bibtex = facts['bibtex'].removesuffix('\n')
-        for label, values in [('published', old_code), ('generated', new_code), ('README', citations)]:
-            if [value.removesuffix('\n') for value in values] != [bibtex]:
-                problems.append(f'{lang}: {label} BibTeX differs from facts.json')
+        if [value.removesuffix('\n') for value in old_code] != [facts['bibtex'].removesuffix('\n')]:
+            problems.append(f'{lang}: published BibTeX differs from facts.json')
+        if [value.removesuffix('\n') for value in citations] != approved:
+            problems.append(f'{lang}: README BibTeX differs from citation.bib')
+        if [value.removesuffix('\n') for value in new_code] != approved:
+            problems.append(f'{lang}: generated BibTeX differs from citation.bib')
         abstracts = [node for node in new.walk(new.document)
                      if node.attrs.get('id') == 'abstract']
         if len(abstracts) != 1 or [new.plain(node) for node in new.walk(abstracts[0])
@@ -388,6 +391,7 @@ def check(root=ROOT):
         json.loads((checks / 'facts.json').read_text(encoding='utf-8')),
         (root / 'README.md').read_text(encoding='utf-8'),
         json.loads((checks / 'content-diff-expected.json').read_text(encoding='utf-8')),
+        (checks / 'citation.bib').read_text(encoding='utf-8'),
     )
 
 
