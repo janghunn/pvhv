@@ -308,7 +308,7 @@ def changes(old, new, entries):
             yield dict(kind='added', text=new_pending, state='rendered')
 
 
-def compare(published, pages, facts, readme, expected):
+def compare(published, pages, facts, readme, expected, citation):
     problems, explained, exported = [], [], {}
     unused = list(expected)
     empty_record = Record('', [], [], [], [])
@@ -340,9 +340,11 @@ def compare(published, pages, facts, readme, expected):
         old_code = old.texts(lambda node: node.tag == 'pre' and node.attrs.get('id') == 'citation')
         new_code = new.texts(lambda node: node.tag == 'code' and node.attrs.get('data-pk') == 'bibtex-code')
         bibtex = facts['bibtex'].removesuffix('\n')
-        for label, values in [('published', old_code), ('generated', new_code), ('README', citations)]:
+        for label, values in [('published', old_code), ('README', citations)]:
             if [value.removesuffix('\n') for value in values] != [bibtex]:
                 problems.append(f'{lang}: {label} BibTeX differs from facts.json')
+        if [value.removesuffix('\n') for value in new_code] != [citation.removesuffix('\n')]:
+            problems.append(f'{lang}: generated BibTeX differs from citation.bib')
         abstracts = [node for node in new.walk(new.document)
                      if node.attrs.get('id') == 'abstract']
         if len(abstracts) != 1 or [new.plain(node) for node in new.walk(abstracts[0])
@@ -388,6 +390,7 @@ def check(root=ROOT):
         json.loads((checks / 'facts.json').read_text(encoding='utf-8')),
         (root / 'README.md').read_text(encoding='utf-8'),
         json.loads((checks / 'content-diff-expected.json').read_text(encoding='utf-8')),
+        (checks / 'citation.bib').read_text(encoding='utf-8'),
     )
 
 

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from html import escape
 from pathlib import Path
 from unittest.mock import patch
 
@@ -24,10 +25,11 @@ class ContentDiffTests(unittest.TestCase):
         cls.facts = json.loads((CHECKS / 'facts.json').read_text())
         cls.readme = (ROOT / 'README.md').read_text()
         cls.expected = json.loads((CHECKS / 'content-diff-expected.json').read_text())
+        cls.citation = (CHECKS / 'citation.bib').read_text(encoding='utf-8')
 
     def audit(self, pages=None, expected=None):
         return compare(self.old, self.pages if pages is None else pages, self.facts, self.readme,
-                       self.expected if expected is None else expected)
+                       self.expected if expected is None else expected, self.citation)
 
     def changed(self, lang, html, message):
         self.assertTrue(html != self.pages[lang], 'Mutation did not change the generated HTML')
@@ -153,6 +155,14 @@ class ContentDiffTests(unittest.TestCase):
         self.changed('en', self.pages['en'].replace('@article{kim2023pvhv,</span>', '@article{kim2023pvhx,</span>', 1),
                      'generated BibTeX differs')
 
+    def test_published_bibtex_on_generated_pages_fails(self):
+        for lang, html in self.pages.items():
+            with self.subTest(lang=lang):
+                mutated = re.sub(r'(<code\b[^>]*\bdata-pk="bibtex-code"[^>]*>).*?(</code>)',
+                                 lambda match: match[1] + escape(self.facts['bibtex']) + match[2],
+                                 html, count=1, flags=re.S)
+                self.changed(lang, mutated, f'{lang}: generated BibTeX differs from citation.bib')
+
     def test_stale_expected_entry_fails(self):
         stale = dict(lang='en', record='top', kind='missing', text='Imaginary change', reason='Test fixture')
         problems, _, _ = self.audit(expected=self.expected + [stale])
@@ -188,7 +198,7 @@ class ContentExportTests(unittest.TestCase):
         for relative in [
             'README.md', 'docs/index.html', 'docs/ko/index.html', 'kit/site/checks/content_diff.py',
             'kit/site/checks/published-b740fe4.html.fixture', 'kit/site/checks/facts.json',
-            'kit/site/checks/content-diff-expected.json',
+            'kit/site/checks/content-diff-expected.json', 'kit/site/checks/citation.bib',
             'kit/paper-kit/content/project.en.json', 'kit/paper-kit/content/project.ko.json',
         ]:
             target = self.root / relative
