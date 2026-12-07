@@ -163,6 +163,14 @@ class ContentDiffTests(unittest.TestCase):
                                  html, count=1, flags=re.S)
                 self.changed(lang, mutated, f'{lang}: generated BibTeX differs from citation.bib')
 
+    def test_published_bibtex_in_readme_fails(self):
+        readme, count = re.subn(r'(^```bibtex\n).*?(^```$)',
+                                lambda match: match[1] + self.facts['bibtex'] + match[2],
+                                self.readme, flags=re.M | re.S)
+        self.assertEqual(count, 1)
+        problems, _, _ = compare(self.old, self.pages, self.facts, readme, self.expected, self.citation)
+        self.assertEqual(problems, [f'{lang}: README BibTeX differs from citation.bib' for lang in self.pages])
+
     def test_stale_expected_entry_fails(self):
         stale = dict(lang='en', record='top', kind='missing', text='Imaginary change', reason='Test fixture')
         problems, _, _ = self.audit(expected=self.expected + [stale])
